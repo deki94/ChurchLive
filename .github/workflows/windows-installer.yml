@@ -22,6 +22,20 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # Real ATEM support in the installer: compile the SDK's IDL to a type library and wrap it for .NET.
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: ATEM SDK wrapper
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force obj-atem | Out-Null
+          midl /nologo /win64 /out obj-atem /tlb BMDSwitcherAPI.tlb /h BMDSwitcherAPI.h /iid BMDSwitcherAPI_i.c /proxy BMDSwitcherAPI_p.c /dlldata dlldata.c lib\atem-sdk\BMDSwitcherAPI.idl
+          if ($LASTEXITCODE -ne 0) { throw "MIDL failed" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1 -ApiDll obj-atem\BMDSwitcherAPI.tlb
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path lib\Interop.BMDSwitcherAPI.dll)) { throw "ATEM wrapper generation failed" }
+
       - name: Build
         run: dotnet build ChurchLive.slnx -c Release
 
@@ -30,7 +44,10 @@ jobs:
         run: |
           dotnet publish src/ChurchLive.App/ChurchLive.App.csproj -c Release -f net10.0-windows -r win-x64 --self-contained -p:Version=$env:CL_VERSION -o publish
           dotnet publish src/ChurchLive.Engine/ChurchLive.Engine.csproj -c Release -r win-x64 --self-contained -p:Version=$env:CL_VERSION -o publish
-          if (!(Test-Path publish/ChurchLive.exe) -or !(Test-Path publish/ChurchLive.Engine.exe)) { throw "publish output incomplete" }
+          foreach ($f in "ChurchLive.exe", "ChurchLive.Engine.exe", "atem/Interop.BMDSwitcherAPI.dll", "tools/gen-atem-interop.ps1") {
+            if (!(Test-Path "publish/$f")) { throw "publish output incomplete: $f missing" }
+          }
+          if (Test-Path publish/Interop.BMDSwitcherAPI.dll) { throw "ATEM wrapper must not sit next to the exe (AtemInterop picks it at runtime)" }
 
       - name: Bundle GStreamer runtime (LGPL, without GPL plugins)
         shell: pwsh

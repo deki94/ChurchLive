@@ -36,8 +36,10 @@ https://github.com/deki94/ChurchLive/releases/latest → download `ChurchLive-Se
 1. GStreamer does not need a separate install: the installer ships its own copy (without GPL plugins) and the engine
    always uses it, regardless of any other GStreamer on the PC.
 2. Install **ATEM Software Control** (the ATEM driver).
-3. Start ChurchLive. The installer from GitHub currently drives the ATEM only through the **simulator** (the ATEM SDK
-   cannot be installed on the GitHub build server); for a real ATEM, build it as described below.
+3. Start ChurchLive and set the ATEM's IP address (`atem.address`). The installer contains real ATEM support: the build
+   compiles the SDK's interface definition (`lib/atem-sdk`), and on first use ChurchLive regenerates the SDK wrapper for
+   the ATEM Software Control version installed on the PC (stored in `C:\ProgramData\ChurchLive\atem`), so updating
+   ATEM Software Control does not break it.
 
 Configuration, logs and state live in `C:\ProgramData\ChurchLive`.
 
@@ -136,5 +138,6 @@ QuickSync with slate and silence. Not yet verified with real hardware:
 ## Licenses
 
 GStreamer (LGPL-2.1, dynamically linked and bundled unmodified; the build removes GPL plugins such as x264, licenses are
-in `gstreamer\share\licenses`), OpenH264 (BSD), ATEM Switchers SDK (Blackmagic license, requires ATEM Software Control),
+in `gstreamer\share\licenses`), OpenH264 (BSD), ATEM Switchers SDK (Blackmagic license, requires ATEM Software Control; `lib/atem-sdk/BMDSwitcherAPI.idl` keeps its
+license notice),
 Avalonia, CommunityToolkit.Mvvm and Serilog (MIT / Apache 2.0). Details in the architecture proposal, Licenses section.

@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Real ATEM support through the Blackmagic ATEM Switchers SDK (COM).
-    Needs lib\Interop.BMDSwitcherAPI.dll, generated on a Windows PC with ATEM Software Control installed:
+    Needs lib\Interop.BMDSwitcherAPI.dll: CI builds it from lib\atem-sdk\BMDSwitcherAPI.idl; on a dev PC run
       powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1
     Without that file this project still builds, and the app falls back to the simulator.
+    The wrapper is not copied next to the exe but into atem\, so AtemInterop decides at runtime which wrapper loads
+    (one generated for the installed ATEM Software Control, or this bundled one).
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -23,7 +25,8 @@
     <Reference Include="Interop.BMDSwitcherAPI">
       <HintPath>..\..\lib\Interop.BMDSwitcherAPI.dll</HintPath>
       <EmbedInteropTypes>false</EmbedInteropTypes>
-      <Private>true</Private>
+      <Private>false</Private>
     </Reference>
+    <None Include="..\..\lib\Interop.BMDSwitcherAPI.dll" Link="atem\Interop.BMDSwitcherAPI.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

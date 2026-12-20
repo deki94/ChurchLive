@@ -34,7 +34,8 @@ gstreamer-sharp) · Blackmagic ATEM Switchers SDK (COM, Windows) · Serilog · I
 src/ChurchLive.App     Avalonia UI (ChurchLive.exe); starts and supervises the engine
 src/ChurchLive.Engine  separate process that owns the stream (GStreamer); survives UI crashes
 src/ChurchLive.Core    AtemService (reconnect), ATEM simulator, EngineSupervisor (heartbeat, restart)
-src/ChurchLive.Atem    ATEM SDK implementation (Windows only; needs lib/Interop.BMDSwitcherAPI.dll)
+src/ChurchLive.Atem    ATEM SDK implementation (Windows only); AtemInterop regenerates the SDK wrapper for the
+                       installed ATEM Software Control. CI builds the wrapper from lib/atem-sdk/BMDSwitcherAPI.idl
 src/ChurchLive.Shared  config, IPC (named pipe, JSON lines), logging, DPAPI secrets
 installer/             Inno Setup script; built by .github/workflows/windows-installer.yml
 ```

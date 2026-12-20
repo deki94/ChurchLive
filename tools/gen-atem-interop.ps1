@@ -6,11 +6,13 @@
 # Usage (from the repository root):
 #   powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1 [-ApiDll <path to BMDSwitcherAPI64.dll>]
 
-param([string]$ApiDll = "")
+# -ApiDll also accepts a type library (.tlb), as produced by MIDL from lib\atem-sdk\BMDSwitcherAPI.idl in CI.
+# -Out writes the wrapper somewhere else (ChurchLive itself uses this to regenerate it on the operator's PC).
+param([string]$ApiDll = "", [string]$Out = "")
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root "lib\Interop.BMDSwitcherAPI.dll"
+$dest = if ($Out) { [IO.Path]::GetFullPath($Out) } else { Join-Path $root "lib\Interop.BMDSwitcherAPI.dll" }
 
 if (-not $ApiDll) {
     $searchRoots = @("${env:ProgramFiles(x86)}\Blackmagic Design", "$env:ProgramFiles\Blackmagic Design") | Where-Object { Test-Path $_ }
@@ -24,13 +26,13 @@ if (-not $ApiDll -or -not (Test-Path $ApiDll)) {
 $tlbimp = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows" -Recurse -Filter "TlbImp.exe" -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -match "x64" } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 
-New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
 Write-Host "Using $ApiDll"
 
 if ($tlbimp) {
-    & $tlbimp $ApiDll /out:$out /namespace:BMDSwitcherAPI /machine:X64 /nologo
+    & $tlbimp $ApiDll /out:$dest /namespace:BMDSwitcherAPI /machine:X64 /nologo
     if ($LASTEXITCODE -ne 0) { throw "TlbImp failed with exit code $LASTEXITCODE" }
-    Write-Host "Generated $out (TlbImp)"
+    Write-Host "Generated $dest (TlbImp)"
     return
 }
 
@@ -71,7 +73,7 @@ public static class AtemTypeLibConverter
 }
 "@
 
-if (Test-Path $out) { Remove-Item $out -Force }
-[AtemTypeLibConverter]::Convert($ApiDll, $out)
-if (-not (Test-Path $out)) { throw "Conversion did not produce $out" }
-Write-Host "Generated $out (TypeLibConverter)"
+if (Test-Path $dest) { Remove-Item $dest -Force }
+[AtemTypeLibConverter]::Convert($ApiDll, $dest)
+if (-not (Test-Path $dest)) { throw "Conversion did not produce $dest" }
+Write-Host "Generated $dest (TypeLibConverter)"

@@ -25,6 +25,10 @@
     <!-- The engine runs as its own process; referencing it copies the engine executable next to the app. -->
     <ProjectReference Include="..\ChurchLive.Engine\ChurchLive.Engine.csproj" />
   </ItemGroup>
+  <!-- Regenerates the ATEM SDK wrapper on the operator's PC for the installed ATEM Software Control (see AtemInterop). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <None Include="..\..\tools\gen-atem-interop.ps1" Link="tools\gen-atem-interop.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- ATEM SDK (COM) exists only on Windows; macOS will get its own implementation later. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
     <ProjectReference Include="..\ChurchLive.Atem\ChurchLive.Atem.csproj" />
