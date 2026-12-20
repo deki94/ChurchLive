@@ -56,11 +56,19 @@ internal sealed unsafe class StreamSession : IDisposable
     private DateTime _videoFallbackSince;
     private DateTime _audioFallbackSince;
 
-    public StreamSession(Func<EngineConfig> configProvider, Func<StreamTargetConfig, string> locationProvider)
+    private readonly string? _unavailableReason;
+
+    /// <param name="unavailableReason">
+    /// Set when GStreamer could not be loaded: the engine keeps running and reports the reason to the UI
+    /// instead of exiting (an exiting engine would only be restarted over and over by the supervisor).
+    /// </param>
+    public StreamSession(Func<EngineConfig> configProvider, Func<StreamTargetConfig, string> locationProvider, string? unavailableReason = null)
     {
         _configProvider = configProvider;
         _locationProvider = locationProvider;
+        _unavailableReason = unavailableReason;
         _selfHandle = GCHandle.Alloc(this);
+        if (unavailableReason != null) _status = _status with { Message = unavailableReason };
     }
 
     public event Action<SessionStatus>? StatusChanged;
@@ -75,6 +83,13 @@ internal sealed unsafe class StreamSession : IDisposable
     /// <summary>Idempotent: starting while already live does nothing.</summary>
     public void Start()
     {
+        if (_unavailableReason != null)
+        {
+            Log.Warning("Stream start refused: {Reason}", _unavailableReason);
+            Publish(st => st with { State = StreamState.Idle, Message = _unavailableReason });
+            return;
+        }
+
         _wantsStreaming = true;
         lock (_lock)
         {

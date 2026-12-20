@@ -32,6 +32,7 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
+string? unavailableReason = null;
 try
 {
     Gst.Init();
@@ -43,8 +44,9 @@ try
 }
 catch (Exception ex)
 {
+    // Keep running so the UI can show the problem instead of restarting a crashing engine forever.
     Log.Fatal(ex, "GStreamer could not be initialized");
-    return 1;
+    unavailableReason = "GStreamer nie je nainštalovaný alebo sa nedá načítať (pozri README). Stream nie je možné spustiť.";
 }
 
 using var cts = new CancellationTokenSource();
@@ -52,9 +54,10 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
 using var session = new StreamSession(
     configProvider: () => ConfigStore.Load().Engine, // re-read on every attempt so UI changes apply on restart
-    locationProvider: target => outputOverride ?? BuildLocation(target));
+    locationProvider: target => outputOverride ?? BuildLocation(target),
+    unavailableReason: unavailableReason);
 
-if (startNow || ResumeState.ShouldResume())
+if (unavailableReason is null && (startNow || ResumeState.ShouldResume()))
 {
     Log.Information(startNow ? "Starting stream (--start)" : "Resuming stream after engine restart");
     session.Start();
