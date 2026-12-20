@@ -25,6 +25,8 @@ PrivilegesRequired=admin
 WizardStyle=modern
 CloseApplications=yes
 UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\ChurchLive.exe
+SetupIconFile=..\src\ChurchLive.App\Assets\churchlive.ico
 
 [Languages]
 Name: "sk"; MessagesFile: "compiler:Languages\Slovak.isl"

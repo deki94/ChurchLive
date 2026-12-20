@@ -5,7 +5,7 @@
         xmlns:app="using:ChurchLive.App"
         x:Class="ChurchLive.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="ChurchLive" Width="1600" Height="900" MinWidth="1280" MinHeight="720"
+        Title="ChurchLive" Icon="/Assets/churchlive.ico" Width="1600" Height="900" MinWidth="1280" MinHeight="720"
         WindowState="Maximized" Background="{StaticResource BgBrush}" FontSize="12">
 
     <!-- Keyboard: 1-4 select a camera, Space = cut, Enter = mix (AUTO). -->
@@ -28,9 +28,7 @@
         <Border Grid.Row="0" Classes="panel" Padding="8,6" Margin="0,0,0,8">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="20" Height="20" CornerRadius="3" Background="{StaticResource AccentBrush}" Margin="0,0,6,0">
-                        <TextBlock Text="+" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
-                    </Border>
+                    <Image Source="/Assets/churchlive-64.png" Width="20" Height="20" Margin="0,0,6,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
                     <TextBlock Text="ChurchLive" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
 
                     <Border Classes="chip" ToolTip.Tip="{Binding AtemTooltip}">
