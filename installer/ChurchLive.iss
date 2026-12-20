@@ -29,7 +29,7 @@ UninstallDisplayIcon={app}\ChurchLive.exe
 SetupIconFile=..\src\ChurchLive.App\Assets\churchlive.ico
 
 [Languages]
-Name: "sk"; MessagesFile: "compiler:Languages\Slovak.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Dirs]
 ; Config, logs and engine state are shared by the UI and the engine process and must stay writable for the operator.
@@ -43,7 +43,7 @@ Name: "{group}\{#AppName}"; Filename: "{app}\ChurchLive.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\ChurchLive.exe"; Tasks: desktopicon
 
 [Tasks]
-Name: "desktopicon"; Description: "Vytvoriť ikonu na pracovnej ploche"; Flags: checkedonce
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: checkedonce
 
 [Run]
-Filename: "{app}\ChurchLive.exe"; Description: "Spustiť ChurchLive"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ChurchLive.exe"; Description: "Launch ChurchLive"; Flags: nowait postinstall skipifsilent

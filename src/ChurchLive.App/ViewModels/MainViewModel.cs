@@ -91,7 +91,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ---------------------------------------------------------------- stream
 
     [ObservableProperty] private Health _youTubeHealth = Health.Off;
-    [ObservableProperty] private string _youTubeStatus = "Vypnuté";
+    [ObservableProperty] private string _youTubeStatus = "Off";
     [ObservableProperty] private string _youTubeBitrate = "";
     [ObservableProperty] private string _streamMessage = "";
     [ObservableProperty] private string _engineInfo = "";
@@ -124,7 +124,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!_config.Engine.YouTube.HasKey)
         {
-            StreamMessage = "Najprv zadaj kľúč streamu (Kľúče streamu).";
+            StreamMessage = "Enter the stream key first (Stream keys).";
             return Task.CompletedTask;
         }
 
@@ -167,22 +167,22 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshAtem()
     {
-        var name = _atem.ProductName + (AtemSimulated && !_atem.ProductName.Contains("simul") ? " (simulátor)" : "");
+        var name = _atem.ProductName + (AtemSimulated && !_atem.ProductName.Contains("simul") ? " (simulator)" : "");
         switch (_atem.ConnectionState)
         {
             case AtemConnectionState.Connected:
                 AtemHealth = Health.Ok;
                 AtemLabel = name;
-                AtemTooltip = $"Pripojené ({_config.Atem.Address})";
+                AtemTooltip = $"Connected ({_config.Atem.Address})";
                 break;
             case AtemConnectionState.Connecting:
                 AtemHealth = Health.Warning;
-                AtemLabel = "ATEM: pripájam…";
+                AtemLabel = "ATEM: connecting…";
                 AtemTooltip = _atem.LastError ?? _config.Atem.Address;
                 break;
             default:
                 AtemHealth = Health.Error;
-                AtemLabel = "ATEM odpojený";
+                AtemLabel = "ATEM disconnected";
                 AtemTooltip = _atem.LastError ?? "";
                 break;
         }
@@ -218,7 +218,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (inputId == 0) return "—";
         var cam = Cameras.FirstOrDefault(c => c.AtemInputId == inputId);
         var sub = SubtitleFor(inputId);
-        var name = cam?.Name ?? $"Vstup {inputId}";
+        var name = cam?.Name ?? $"Input {inputId}";
         return string.IsNullOrEmpty(sub) ? name : $"{name} – {sub}";
     }
 
@@ -231,7 +231,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (link != EngineLink.Connected || s is null)
         {
             YouTubeHealth = link == EngineLink.Restarting ? Health.Error : Health.Warning;
-            YouTubeStatus = link == EngineLink.Restarting ? "Engine sa reštartuje" : "Spúšťam engine…";
+            YouTubeStatus = link == EngineLink.Restarting ? "Engine restarting" : "Starting engine…";
             YouTubeBitrate = "";
             IsOnAir = false;
             EngineInfo = "";
@@ -241,11 +241,11 @@ public sealed partial class MainViewModel : ObservableObject
         WantsStreaming = s.WantsStreaming == true;
         (YouTubeHealth, YouTubeStatus) = s.State switch
         {
-            StreamState.Live => (Health.Ok, "Naživo"),
-            StreamState.Starting => (Health.Warning, "Pripájam…"),
-            StreamState.Reconnecting => (Health.Error, $"Obnovujem spojenie ({s.ReconnectAttempt}.)"),
+            StreamState.Live => (Health.Ok, "Live"),
+            StreamState.Starting => (Health.Warning, "Connecting…"),
+            StreamState.Reconnecting => (Health.Error, $"Reconnecting (attempt {s.ReconnectAttempt})"),
             StreamState.Stopping => (Health.Warning, "Zastavujem…"),
-            _ => (Health.Off, "Vypnuté"),
+            _ => (Health.Off, "Off"),
         };
         YouTubeBitrate = s.State == StreamState.Live ? $"{s.BitrateKbps} kbps" : "";
         IsOnAir = s.State == StreamState.Live;

@@ -1,139 +1,140 @@
-# ChurchLive – MVP (Fáza 1)
+# ChurchLive – MVP (phase 1)
 
-Prepínanie kamier cez ATEM Mini Pro a stream programu z ATEM USB na YouTube.
-Návrh architektúry: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
+Camera switching with an ATEM Mini Pro and streaming the ATEM USB program feed to YouTube.
+Architecture proposal: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
 
-## Čo MVP vie
+## What the MVP does
 
-- **Prepínanie kamier** cez ATEM SDK: klik na kameru = náhľad, STRIH (medzerník), PRECHOD (Enter) s časom 0,5–2 s,
-  „Priamy strih" (klik na kameru ju hneď dá do programu), klávesy 1–4. Tally (červená program, zelená náhľad).
-- **Stream na YouTube**: ATEM USB (webkamera) + zvuk → H.264 + AAC → RTMPS. Enkodér sa vyberá automaticky
-  podľa PC: Intel QuickSync → NVIDIA NVENC → AMD AMF → Windows Media Foundation → OpenH264.
-- **Spoľahlivosť**
-  - Engine (stream) je samostatný proces. Zavretie alebo pád okna stream nezastaví; okno sa po spustení znova pripojí.
-  - Pád enginu: UI ho do ~3 s spustí znova a stream sa sám obnoví.
-  - Výpadok siete / YouTube: opakované pripojenie po 2, 4, 8, 16, 30 s.
-  - Zaseknutý výstup (10 s bez dát): automatický reštart pipeline.
-  - Chýba ATEM USB obraz: stream beží ďalej s náhradným obrazom „Prenos bude pokračovať o chvíľu“, každú minútu skúsi ATEM znova.
-  - Chýba zvukové zariadenie: stream beží s tichom, každú minútu skúsi zvuk znova.
-  - Odpojený ATEM (sieť): UI ukáže červený stav a každé 2 s sa pripája znova; stream to neovplyvní.
-- Vzhľad podľa návrhu z Gemini (`design/ui-reference-gemini.png`, výsledok: `design/churchlive-ui-avalonia.png`).
-  Panely PTZ, ChurchSlide a Zvuk sú zatiaľ len na svojom mieste a ožijú vo fázach 2–4.
+- **Camera switching** through the ATEM SDK: click a camera = preview, CUT (Space), AUTO (Enter) with a rate of
+  0.5–2 s, "Direct cut" (clicking a camera puts it straight on program), keys 1–4. Tally (red program, green preview).
+- **YouTube stream**: ATEM USB (webcam) + audio → H.264 + AAC → RTMPS. The encoder is chosen automatically for the PC:
+  Intel QuickSync → NVIDIA NVENC → AMD AMF → Windows Media Foundation → OpenH264.
+- **Reliability**
+  - The engine (stream) is a separate process. Closing or crashing the window does not stop the stream; the window
+    reconnects to it on the next start.
+  - Engine crash: the UI restarts it within ~3 s and the stream resumes by itself.
+  - Network / YouTube outage: reconnects after 2, 4, 8, 16, 30 s.
+  - Stalled output (10 s without data): the pipeline restarts automatically.
+  - Missing ATEM USB video: the stream keeps running with a slate (`engine.slateText`). The device is checked every
+    15 s in the background, without interrupting the stream, and the real picture returns as soon as it works.
+  - Missing audio device: the stream keeps running with silence; recovery works the same way.
+  - ATEM disconnected (network): the UI shows a red status and reconnects every 2 s; the stream is not affected.
+- Look follows the approved design (`design/ui-reference-gemini.png`, result: `design/churchlive-ui-avalonia.png`).
+  The PTZ, ChurchSlide and Audio panels are placeholders that come alive in phases 2–4.
 
-## Platformy
+## Platforms
 
-Cieľ je **Windows 11**. UI je v [Avalonia](https://avaloniaui.net/) (MIT), takže rovnaký kód pôjde neskôr aj na macOS;
-video engine (GStreamer) je tiež multiplatformový. Pre Mac bude treba doplniť ATEM SDK pre macOS,
-ukladanie kľúča do Keychain a zdroje videa/zvuku pre macOS. iPad/iOS bude samostatné diaľkové ovládanie cez sieť.
+The target is **Windows 11**. The UI uses [Avalonia](https://avaloniaui.net/) (MIT), so the same code can later run on
+macOS; the video engine (GStreamer) is cross-platform too. A Mac version will need the macOS ATEM SDK, Keychain for the
+stream key and macOS video/audio sources. iPad/iOS will be a separate network remote control.
 
-## Inštalácia na testovanie (bez buildu)
+## Install for testing (no build)
 
-Každá zmena na GitHube automaticky vytvorí inštalátor:
-https://github.com/deki94/ChurchLive/releases/latest → stiahni `ChurchLive-Setup-….exe` a spusti.
+Every push to `main` builds an installer:
+https://github.com/deki94/ChurchLive/releases/latest → download `ChurchLive-Setup-….exe` and run it.
 
-1. GStreamer netreba inštalovať zvlášť: inštalátor ChurchLive obsahuje vlastnú kópiu (bez GPL pluginov)
-   a engine používa vždy ju, nezávisle od iných inštalácií GStreameru na PC.
-2. Nainštaluj **ATEM Software Control** (ovládač ATEMu).
-3. Spusti ChurchLive. Inštalátor z GitHubu zatiaľ ovláda ATEM len cez **simulátor** (ATEM SDK sa na GitHub
-   build serveri nedá nainštalovať); s reálnym ATEM ho spustíš buildom podľa návodu nižšie.
+1. GStreamer does not need a separate install: the installer ships its own copy (without GPL plugins) and the engine
+   always uses it, regardless of any other GStreamer on the PC.
+2. Install **ATEM Software Control** (the ATEM driver).
+3. Start ChurchLive. The installer from GitHub currently drives the ATEM only through the **simulator** (the ATEM SDK
+   cannot be installed on the GitHub build server); for a real ATEM, build it as described below.
 
-Konfigurácia, logy a stav sú v `C:\ProgramData\ChurchLive`.
+Configuration, logs and state live in `C:\ProgramData\ChurchLive`.
 
-## Čo treba nainštalovať na vývoj (Windows 11, 64-bit)
+## Development prerequisites (Windows 11, 64-bit)
 
-| Čo | Prečo | Odkiaľ |
+| What | Why | Where |
 | --- | --- | --- |
-| .NET 10 SDK (alebo Visual Studio 2026 / JetBrains Rider) | build a beh appky | https://dotnet.microsoft.com/download |
-| GStreamer 1.28, **MSVC 64-bit runtime**, inštalácia **Complete** (len na vývoj; inštalátor ho pribaľuje) | video engine | https://gstreamer.freedesktop.org/download/ |
-| ATEM Software Control (najnovší) | ovládač a COM knižnica ATEM SDK | https://www.blackmagicdesign.com/support |
+| .NET 10 SDK (or Visual Studio 2026 / JetBrains Rider) | build and run | https://dotnet.microsoft.com/download |
+| GStreamer 1.28, **MSVC 64-bit runtime**, **Complete** install (development only; the installer bundles it) | video engine | https://gstreamer.freedesktop.org/download/ |
+| ATEM Software Control (latest) | ATEM driver and SDK COM library | https://www.blackmagicdesign.com/support |
 
-Engine hľadá GStreamer najprv v podpriečinku `gstreamer` vedľa seba (tak je to v inštalácii), potom podľa premennej
-`GSTREAMER_1_0_ROOT_MSVC_X86_64` a v štandardných priečinkoch (`C:\Program Files\gstreamer\1.0\msvc_x86_64`,
-`%LOCALAPPDATA%\Programs\gstreamer\1.0\msvc_x86_64`), takže po inštalácii nie je potrebné odhlásenie ani reštart.
-Visual Studio netreba: skript pre ATEM SDK si vystačí s Windows PowerShell.
+The engine looks for GStreamer first in the `gstreamer` folder next to itself (that is how the installer ships it),
+then via `GSTREAMER_1_0_ROOT_MSVC_X86_64` and in the default folders (`C:\Program Files\gstreamer\1.0\msvc_x86_64`,
+`%LOCALAPPDATA%\Programs\gstreamer\1.0\msvc_x86_64`), so no sign-out or restart is needed after installing it.
+Visual Studio is not required: the ATEM SDK script only needs Windows PowerShell.
 
 ## Build
 
 ```powershell
-# 1) jednorazovo: .NET obal pre ATEM SDK (bez neho appka beží so simulátorom ATEM)
+# 1) once: .NET wrapper for the ATEM SDK (without it the app runs with the ATEM simulator)
 powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1
 
-# 2) build (prvý build po vygenerovaní ATEM obalu s --no-incremental, aby sa použil skutočný ATEM namiesto simulátora)
+# 2) build (use --no-incremental for the first build after generating the wrapper, so the real ATEM replaces the simulator)
 dotnet build ChurchLive.slnx -c Release --no-incremental
 
-# 3) spustenie
+# 3) run
 src\ChurchLive.App\bin\Release\net10.0-windows\ChurchLive.exe
 ```
 
-Alebo na spustenie priamo zo zdrojákov: `dotnet run --project src\ChurchLive.App -f net10.0-windows`.
+Or run straight from source: `dotnet run --project src\ChurchLive.App -f net10.0-windows`.
 
-Ak `gen-atem-interop.ps1` nenájde `BMDSwitcherAPI64.dll`, zadaj cestu ručne:
+If `gen-atem-interop.ps1` cannot find `BMDSwitcherAPI64.dll`, pass the path:
 `tools\gen-atem-interop.ps1 -ApiDll "C:\...\BMDSwitcherAPI64.dll"`.
 
-## Prvé nastavenie
+## First-time setup
 
-Konfigurácia je v `C:\ProgramData\ChurchLive\churchlive.json` (vytvorí sa pri prvom spustení, vzor je v
-`config\churchlive.sample.json`). Súbor sa dá skopírovať na iný počítač; kľúč streamu treba zadať znova,
-lebo je šifrovaný pre daný PC.
+The configuration is `C:\ProgramData\ChurchLive\churchlive.json` (created on first start; template in
+`config\churchlive.sample.json`). The file can be copied to another PC; the stream key has to be entered again
+because it is encrypted for that PC.
 
-1. `atem.address` – IP adresa ATEM (ATEM Software Control → Nastavenia siete). Pre vývoj bez ATEM: `"useSimulator": true`.
-2. `engine.videoDeviceName` – názov ATEM webkamery. Zisti ho príkazom
-   `gst-device-monitor-1.0 Video/Source` (riadok `name`).
-3. `engine.audioDeviceId` – prázdne = predvolené nahrávacie zariadenie. Pre ATEM USB audio
-   spusti `gst-device-monitor-1.0 Audio/Source` a skopíruj hodnotu `device.id` zariadenia ATEM.
-4. `cameras` – názvy kamier na tlačidlách (druhý riadok sa berie z názvu vstupu v ATEM).
-5. V appke ikonka ozubeného kolieska alebo „Kľúče streamu“ → server a kľúč YouTube. Kľúč sa uloží
-   šifrovane (Windows DPAPI) a nikdy sa nezobrazí ani nezapíše do logu.
+1. `atem.address` – the ATEM's IP address (ATEM Software Control → network settings). Development without an ATEM:
+   `"useSimulator": true`.
+2. `engine.videoDeviceName` – name of the ATEM webcam. Find it with `gst-device-monitor-1.0 Video/Source` (`name` line).
+3. `engine.audioDeviceId` – empty = default recording device. For ATEM USB audio run
+   `gst-device-monitor-1.0 Audio/Source` and copy the ATEM device's `device.id`.
+4. `engine.slateText` – text viewers see while the ATEM feed is missing; set it in your congregation's language.
+5. `cameras` – camera names on the buttons (the second line comes from the ATEM input name).
+6. In the app, "Stream keys" → YouTube server and key. The key is stored encrypted (Windows DPAPI) and is never shown
+   or written to a log.
 
-Zmena konfigurácie enginu sa prejaví pri ďalšom štarte streamu.
+Engine configuration changes apply on the next stream start.
 
-## Test bez internetu
+## Test without internet
 
 ```powershell
 cd src\ChurchLive.App\bin\Release\net10.0-windows
 ChurchLive.Engine.exe --output file:C:/temp/test.flv --start
 ```
 
-Nahrá 1:1 to, čo by išlo na YouTube, do súboru (Ctrl+C ukončí). Log ukáže, ktorý enkodér sa vybral.
+Records exactly what would go to YouTube into a file (Ctrl+C stops). The log shows which encoder was chosen.
 
-## Ovládanie z klávesnice
+## Keyboard
 
-| Kláves | Akcia |
+| Key | Action |
 | --- | --- |
-| 1–4 | kamera do náhľadu (pri „Priamy strih“ rovno do programu) |
-| Medzerník | STRIH |
-| Enter | PRECHOD (mix) |
+| 1–4 | camera to preview (with "Direct cut" straight to program) |
+| Space | CUT |
+| Enter | AUTO (mix) |
 
-Tlačidlá nikdy nedostanú fokus klávesnice, takže medzerník nikdy „nestlačí“ naposledy kliknuté tlačidlo (napr. Zastaviť stream).
+Buttons never take keyboard focus, so Space never "presses" the last clicked button (e.g. Stop stream).
 
-## Logy
+## Logs
 
-`C:\ProgramData\ChurchLive\logs\app-YYYYMMDD.log` a `engine-YYYYMMDD.log` (14 dní). Pri probléme po bohoslužbe pošli tieto súbory.
+`C:\ProgramData\ChurchLive\logs\app-YYYYMMDD.log` and `engine-YYYYMMDD.log` (kept 14 days). After a problem during a
+service, send these files.
 
-## Štruktúra
+## Structure
 
-| Projekt | Úloha |
+| Project | Role |
 | --- | --- |
-| `ChurchLive.App` | UI v Avalonia (proces `ChurchLive.exe`), spúšťa a stráži engine |
-| `ChurchLive.Engine` | samostatný proces so streamom (GStreamer cez tenkú P/Invoke vrstvu) |
-| `ChurchLive.Core` | služba ATEM s reconnectom, simulátor ATEM, supervisor enginu |
-| `ChurchLive.Atem` | implementácia ATEM cez Blackmagic SDK pre Windows (COM na vlastnom STA vlákne) |
-| `ChurchLive.Shared` | konfigurácia, IPC (named pipe, JSON riadky), logovanie, šifrovanie kľúčov |
+| `ChurchLive.App` | Avalonia UI (`ChurchLive.exe`), starts and supervises the engine |
+| `ChurchLive.Engine` | separate stream process (GStreamer through a thin P/Invoke layer) |
+| `ChurchLive.Core` | ATEM service with reconnect, ATEM simulator, engine supervisor |
+| `ChurchLive.Atem` | ATEM implementation with the Blackmagic SDK for Windows (COM on its own STA thread) |
+| `ChurchLive.Shared` | configuration, IPC (named pipe, JSON lines), logging, key encryption |
 
-## Čo ešte nebolo overené na Windows
+## Verification status
 
-Kód bol zostavený a otestovaný v cloudovom prostredí bez Windows: engine (náhradný obraz → OpenH264 → FLV),
-pád a obnova enginu so samočinným pokračovaním streamu, ovládanie simulátora ATEM a vykreslenie okna
-(`design/churchlive-ui-avalonia.png`). Na Windows 11 treba pri prvom spustení overiť:
+Verified on Windows 11 (i7-1280P): build with the real ATEM SDK, GStreamer 1.28.9, a 20 s recording through Intel
+QuickSync with slate and silence. Not yet verified with real hardware:
 
-- ATEM SDK: názvy metód v interop knižnici (`GetProgramInput`, `PerformAutoTransition`…) podľa verzie SDK 11.0.2;
-- názvy vlastností Windows enkodérov (`qsvh264enc`, `nvd3d11h264enc`, `amfh264enc`, `mfh264enc`) – ak niektorý
-  zlyhá, engine ho sám preskočí a skúsi ďalší; v logu uvidíš prečo;
-- správanie okna na Windows (DPI, maximalizácia, klávesové skratky).
+- ATEM switching through the SDK (method names in the interop library for SDK 11.0.2);
+- ATEM USB video and audio capture;
+- NVIDIA / AMD encoder property names – if one fails, the engine skips it and tries the next; the log says why.
 
-## Licencie
+## Licenses
 
-GStreamer (LGPL-2.1, dynamicky linkovaný a pribalený v nezmenenej podobe; build odstraňuje GPL pluginy ako x264,
-licencie sú v `gstreamer\share\licenses`), OpenH264 (BSD),
-ATEM Switchers SDK (licencia Blackmagic, vyžaduje ATEM Software Control), Avalonia, CommunityToolkit.Mvvm a Serilog (MIT / Apache 2.0).
-Podrobnosti v návrhu architektúry, sekcia Licencie.
+GStreamer (LGPL-2.1, dynamically linked and bundled unmodified; the build removes GPL plugins such as x264, licenses are
+in `gstreamer\share\licenses`), OpenH264 (BSD), ATEM Switchers SDK (Blackmagic license, requires ATEM Software Control),
+Avalonia, CommunityToolkit.Mvvm and Serilog (MIT / Apache 2.0). Details in the architecture proposal, Licenses section.

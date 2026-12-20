@@ -17,8 +17,8 @@ public partial class StreamKeysWindow : Window
         _config = config;
         this.FindControl<TextBox>("ServerBox")!.Text = config.Engine.YouTube.ServerUrl;
         this.FindControl<TextBlock>("KeyHint")!.Text = config.Engine.YouTube.HasKey
-            ? "Kľúč je uložený. Nechaj pole prázdne, ak ho nechceš meniť."
-            : "Kľúč zatiaľ nie je uložený.";
+            ? "A key is saved. Leave the field empty to keep it."
+            : "No key saved yet.";
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(false);
@@ -33,14 +33,14 @@ public partial class StreamKeysWindow : Window
         if (!server.StartsWith("rtmp://", StringComparison.OrdinalIgnoreCase) &&
             !server.StartsWith("rtmps://", StringComparison.OrdinalIgnoreCase))
         {
-            error.Text = "Server musí začínať rtmp:// alebo rtmps://";
+            error.Text = "The server must start with rtmp:// or rtmps://";
             error.IsVisible = true;
             return;
         }
 
         if (key.Length > 0 && !OperatingSystem.IsWindows())
         {
-            error.Text = "Šifrované ukladanie kľúča je zatiaľ len na Windows.";
+            error.Text = "Encrypted key storage is only available on Windows for now.";
             error.IsVisible = true;
             return;
         }

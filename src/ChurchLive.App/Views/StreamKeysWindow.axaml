@@ -1,20 +1,20 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="ChurchLive.App.Views.StreamKeysWindow"
-        Title="Kľúče streamu" Width="520" SizeToContent="Height" CanResize="False"
+        Title="Stream keys" Width="520" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" Background="{StaticResource BgBrush}" FontSize="12">
     <StackPanel Margin="16">
         <TextBlock Text="YOUTUBE" Classes="header" Margin="0,0,0,10" />
         <TextBlock Text="Server (RTMPS)" Classes="muted" />
         <TextBox x:Name="ServerBox" Classes="field" />
-        <TextBlock Text="Kľúč streamu (uloží sa šifrovane, nikdy sa nezobrazí)" Classes="muted" />
+        <TextBlock Text="Stream key (stored encrypted, never shown)" Classes="muted" />
         <TextBox x:Name="KeyBox" Classes="field" PasswordChar="●" Margin="0,4,0,4" />
         <TextBlock x:Name="KeyHint" Classes="muted" Margin="0,0,0,14" />
-        <TextBlock Text="Facebook príde vo Fáze 3." Classes="muted" Margin="0,0,0,10" />
+        <TextBlock Text="Facebook comes in phase 3." Classes="muted" Margin="0,0,0,10" />
         <TextBlock x:Name="ErrorText" Foreground="{StaticResource AmberBrush}" Margin="0,0,0,10" IsVisible="False" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Classes="flat" Content="Zrušiť" Margin="0,0,8,0" MinWidth="90" IsCancel="True" Click="OnCancel" />
-            <Button Classes="flat mix" Content="Uložiť" MinWidth="90" IsDefault="True" Click="OnSave" />
+            <Button Classes="flat" Content="Cancel" Margin="0,0,8,0" MinWidth="90" IsCancel="True" Click="OnCancel" />
+            <Button Classes="flat mix" Content="Save" MinWidth="90" IsDefault="True" Click="OnSave" />
         </StackPanel>
     </StackPanel>
 </Window>

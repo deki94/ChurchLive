@@ -17,14 +17,14 @@ public sealed partial class CameraTileViewModel : ObservableObject
     public int Number { get; }
     public long AtemInputId { get; }
 
-    /// <summary>Operator-facing name from the config (e.g. "Kamera 1").</summary>
+    /// <summary>Operator-facing name from the config (e.g. "Camera 1").</summary>
     public string Name { get; }
 
-    public string ShortcutHint => $"Klávesa {Number}";
+    public string ShortcutHint => $"Key {Number}";
 
     public ICommand SelectCommand { get; }
 
-    /// <summary>Second line: the ATEM input's long name (e.g. "Kazateľnica").</summary>
+    /// <summary>Second line: the ATEM input's long name (e.g. "Pulpit").</summary>
     [ObservableProperty] private string _subtitle = "";
 
     [ObservableProperty] private bool _isProgram;

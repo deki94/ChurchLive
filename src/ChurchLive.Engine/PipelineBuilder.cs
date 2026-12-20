@@ -67,7 +67,7 @@ internal static class PipelineBuilder
         {
             // Keeps the stream alive with a slate when the ATEM USB feed is missing.
             sb.Append($"videotestsrc name={VideoSourceName} is-live=true pattern=black ! {rawCaps} ! ");
-            sb.Append("textoverlay text=\"Prenos bude pokračovať o chvíľu\" valignment=center halignment=center font-desc=\"Sans 40\" ! ");
+            sb.Append($"textoverlay text=\"{Escape(c.SlateText)}\" valignment=center halignment=center font-desc=\"Sans 40\" ! ");
         }
         else
         {

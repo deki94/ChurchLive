@@ -28,11 +28,11 @@ internal static class SourceProbe
         {
             if (Gst.SetState(pipeline, Gst.State.Playing) == Gst.StateChangeReturn.Failure)
             {
-                return ReadError(bus, TimeSpan.FromMilliseconds(300)) ?? "zariadenie sa nedá otvoriť";
+                return ReadError(bus, TimeSpan.FromMilliseconds(300)) ?? "device cannot be opened";
             }
 
             var msg = Gst.PopMessage(bus, timeout, Gst.MessageType.Error | Gst.MessageType.Eos);
-            if (msg == IntPtr.Zero) return "zariadenie neposiela dáta";
+            if (msg == IntPtr.Zero) return "device sends no data";
             try
             {
                 if (Gst.GetMessageType(msg) == Gst.MessageType.Eos) return null;

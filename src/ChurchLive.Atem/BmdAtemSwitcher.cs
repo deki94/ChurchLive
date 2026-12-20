@@ -91,7 +91,7 @@ public sealed class BmdAtemSwitcher : IAtemSwitcher
         _productName = productName;
 
         _inputs = ReadInputs(switcher);
-        _me = FirstMixEffectBlock(switcher) ?? throw new AtemConnectException("ATEM nemá žiadny mix-effect blok.");
+        _me = FirstMixEffectBlock(switcher) ?? throw new AtemConnectException("The ATEM has no mix effect block.");
 
         // Make AUTO a mix (dissolve); the duration is set by SetMixRateAsync.
         if (_me is IBMDSwitcherTransitionParameters transition)
@@ -216,9 +216,9 @@ public sealed class BmdAtemSwitcher : IAtemSwitcher
 
     private static string DescribeFailure(_BMDSwitcherConnectToFailure failure) => failure switch
     {
-        _BMDSwitcherConnectToFailure.bmdSwitcherConnectToFailureNoResponse => "ATEM neodpovedá (skontroluj IP adresu a sieť).",
-        _BMDSwitcherConnectToFailure.bmdSwitcherConnectToFailureIncompatibleFirmware => "Firmvér ATEM nie je kompatibilný s nainštalovaným ATEM Software Control.",
-        _ => $"Pripojenie k ATEM zlyhalo ({failure}).",
+        _BMDSwitcherConnectToFailure.bmdSwitcherConnectToFailureNoResponse => "The ATEM does not respond (check its IP address and the network).",
+        _BMDSwitcherConnectToFailure.bmdSwitcherConnectToFailureIncompatibleFirmware => "The ATEM firmware does not match the installed ATEM Software Control.",
+        _ => $"Connecting to the ATEM failed ({failure}).",
     };
 
     public void Dispose()

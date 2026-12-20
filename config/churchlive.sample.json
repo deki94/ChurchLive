@@ -16,6 +16,7 @@
     "videoBitrateKbps": 6000,
     "keyframeIntervalSeconds": 2,
     "audioBitrateKbps": 160,
+    "slateText": "We'll be right back",
     // Empty = automatic (QuickSync > NVENC > AMF > Media Foundation > OpenH264).
     "forcedEncoder": "",
     "youTube": {
@@ -26,9 +27,9 @@
     }
   },
   "cameras": [
-    { "atemInputId": 1, "name": "Kamera 1" },
-    { "atemInputId": 2, "name": "Kamera 2" },
-    { "atemInputId": 3, "name": "Kamera 3" },
-    { "atemInputId": 4, "name": "Kamera 4" }
+    { "atemInputId": 1, "name": "Camera 1" },
+    { "atemInputId": 2, "name": "Camera 2" },
+    { "atemInputId": 3, "name": "Camera 3" },
+    { "atemInputId": 4, "name": "Camera 4" }
   ]
 }

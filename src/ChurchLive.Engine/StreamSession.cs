@@ -187,7 +187,7 @@ internal sealed unsafe class StreamSession : IDisposable
         _lastRunWentLive = false;
 
         var plan = MakePlan(config);
-        if (plan is null) return "Nie je dostupný žiadny H.264 alebo AAC enkodér (skontroluj inštaláciu GStreamer).";
+        if (plan is null) return "No H.264 or AAC encoder is available (check the GStreamer installation).";
 
         var description = PipelineBuilder.Build(config, plan);
         Log.Information("Starting pipeline (encoder {Encoder}, video fallback {VF}, audio fallback {AF}): {Pipeline}",
@@ -202,7 +202,7 @@ internal sealed unsafe class StreamSession : IDisposable
         {
             // A parse error usually means an encoder property this GStreamer build does not know.
             _brokenEncoders.Add(plan.Encoder.Element);
-            return $"Pipeline sa nedá zostaviť: {ex.Message}";
+            return $"Pipeline cannot be built: {ex.Message}";
         }
 
         var bus = Gst.GetBus(pipeline);
@@ -215,8 +215,8 @@ internal sealed unsafe class StreamSession : IDisposable
         {
             State = isRetry ? StreamState.Reconnecting : StreamState.Starting,
             Encoder = plan.Encoder.Label,
-            VideoSource = plan.UseVideoFallback ? "Náhradný obraz (ATEM nedostupný)" : "ATEM USB",
-            AudioSource = plan.UseAudioFallback ? "Ticho (zvuk nedostupný)" : "WASAPI",
+            VideoSource = plan.UseVideoFallback ? "Slate (ATEM unavailable)" : "ATEM USB",
+            AudioSource = plan.UseAudioFallback ? "Silence (audio unavailable)" : "WASAPI",
         });
 
         string? failure = null;
@@ -224,7 +224,7 @@ internal sealed unsafe class StreamSession : IDisposable
         {
             if (Gst.SetState(pipeline, Gst.State.Playing) == Gst.StateChangeReturn.Failure)
             {
-                failure = "Pipeline sa nepodarilo spustiť.";
+                failure = "Pipeline failed to start.";
                 ReadPendingError(bus, ref failure, plan);
                 return failure;
             }
@@ -261,7 +261,7 @@ internal sealed unsafe class StreamSession : IDisposable
 
                         if (type == Gst.MessageType.Eos)
                         {
-                            return "Stream skončil (EOS).";
+                            return "Stream ended (EOS).";
                         }
 
                         if (type == Gst.MessageType.Warning)
@@ -294,11 +294,11 @@ internal sealed unsafe class StreamSession : IDisposable
                 }
                 else if (lastProgress.Elapsed > StallTimeout)
                 {
-                    if (isLive) return "Na výstup netečú dáta (zaseknuté spojenie alebo zdroj).";
+                    if (isLive) return "No data reaches the output (stalled connection or source).";
 
                     // Nothing ever came out: most often the capture device opened but delivers no frames.
                     if (!plan.UseVideoFallback) _videoFailures++;
-                    return "Stream sa nerozbehol do 10 s.";
+                    return "Stream did not start within 10 s.";
                 }
 
                 if (rateWindow.Elapsed >= TimeSpan.FromSeconds(1))
@@ -336,7 +336,7 @@ internal sealed unsafe class StreamSession : IDisposable
                             _lastRunWentLive = true; // devices just proved to work: skip the start probe
                             _restartNow = true;
                             Log.Information("Real source is back (video {Video}, audio {Audio}); switching from fallback", videoOk, audioOk);
-                            return videoOk ? "ATEM USB je späť, prepínam na skutočný obraz." : "Zvuk je späť, prepínam naň.";
+                            return videoOk ? "ATEM USB is back, switching to the real picture." : "Audio is back, switching to it.";
                         }
                     }
                 }
@@ -432,24 +432,24 @@ internal sealed unsafe class StreamSession : IDisposable
         if (sourceElement.StartsWith(PipelineBuilder.VideoSourceName, StringComparison.Ordinal) || sourceElement.StartsWith("decodebin", StringComparison.Ordinal))
         {
             _videoFailures++;
-            return $"ATEM USB obraz: {text}";
+            return $"ATEM USB video: {text}";
         }
 
         if (sourceElement.StartsWith(PipelineBuilder.AudioSourceName, StringComparison.Ordinal))
         {
             _audioFailures++;
-            return $"Zvuk: {text}";
+            return $"Audio: {text}";
         }
 
         if (sourceElement.StartsWith(PipelineBuilder.VideoEncoderName, StringComparison.Ordinal))
         {
             _brokenEncoders.Add(plan.Encoder.Element);
-            return $"Enkodér {plan.Encoder.Label}: {text}";
+            return $"Encoder {plan.Encoder.Label}: {text}";
         }
 
         if (sourceElement.StartsWith("sink", StringComparison.Ordinal))
         {
-            return $"Spojenie so serverom: {text}";
+            return $"Server connection: {text}";
         }
 
         return text;

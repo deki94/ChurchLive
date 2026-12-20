@@ -9,10 +9,10 @@ public sealed class ChurchLiveConfig
     public EngineConfig Engine { get; set; } = new();
     public List<CameraConfig> Cameras { get; set; } =
     [
-        new() { AtemInputId = 1, Name = "Kamera 1" },
-        new() { AtemInputId = 2, Name = "Kamera 2" },
-        new() { AtemInputId = 3, Name = "Kamera 3" },
-        new() { AtemInputId = 4, Name = "Kamera 4" },
+        new() { AtemInputId = 1, Name = "Camera 1" },
+        new() { AtemInputId = 2, Name = "Camera 2" },
+        new() { AtemInputId = 3, Name = "Camera 3" },
+        new() { AtemInputId = 4, Name = "Camera 4" },
     ];
 }
 
@@ -59,6 +59,9 @@ public sealed class EngineConfig
 
     /// <summary>Audio bitrate in kbit/s.</summary>
     public int AudioBitrateKbps { get; set; } = 160;
+
+    /// <summary>Text viewers see on the slate while the ATEM feed is missing (set it in the congregation's language).</summary>
+    public string SlateText { get; set; } = "We'll be right back";
 
     /// <summary>
     /// Forces a specific GStreamer H.264 encoder element (e.g. "qsvh264enc").

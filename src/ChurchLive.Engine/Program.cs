@@ -46,7 +46,7 @@ catch (Exception ex)
 {
     // Keep running so the UI can show the problem instead of restarting a crashing engine forever.
     Log.Fatal(ex, "GStreamer could not be initialized");
-    unavailableReason = "GStreamer sa nedá načítať, stream nie je možné spustiť. Preinštaluj ChurchLive.";
+    unavailableReason = "GStreamer could not be loaded, streaming is not possible. Reinstall ChurchLive.";
 }
 
 using var cts = new CancellationTokenSource();
@@ -79,7 +79,7 @@ return 0;
 
 static string BuildLocation(StreamTargetConfig target)
 {
-    if (!target.HasKey) throw new InvalidOperationException($"Chýba kľúč streamu pre {target.Name}.");
+    if (!target.HasKey) throw new InvalidOperationException($"No stream key for {target.Name}.");
     if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Stream keys are protected with Windows DPAPI.");
     return target.ServerUrl.TrimEnd('/') + "/" + SecretProtector.Unprotect(target.ProtectedStreamKey);
 }

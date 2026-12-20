@@ -8,13 +8,15 @@ Operated by volunteers. **A failure during a service is unacceptable.**
 ## Read first
 
 - Architecture proposal (Claude Doc): https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
-- `README.md` – install, build, configuration (Slovak, for Deki).
+- `README.md` – install, build, configuration.
 - UI reference approved by Deki: `design/ui-reference-gemini.png`.
 
 ## Communication
 
-- Talk to the developer (Deki) in **Slovak**. Code, comments and commit messages in **English**.
-- Operator UI text is Slovak (matches the approved design).
+- Talk to the developer (Deki) in **Slovak**.
+- Everything in the repository and the product is **English** (Deki, 2026-12-20): code, comments, commits, docs,
+  README, operator UI, installer, log and error messages. Only viewer-facing text that the church configures
+  (e.g. `engine.slateText`) is in the congregation's language.
 
 ## Platforms
 

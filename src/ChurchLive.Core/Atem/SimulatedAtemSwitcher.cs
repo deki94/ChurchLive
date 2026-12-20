@@ -10,7 +10,7 @@ public sealed class SimulatedAtemSwitcher : IAtemSwitcher
     private bool _inTransition;
 
     public bool IsConnected { get; private set; }
-    public string ProductName => "ATEM Mini Pro (simulátor)";
+    public string ProductName => "ATEM Mini Pro (simulator)";
 
     public IReadOnlyList<AtemInput> Inputs { get; } =
     [

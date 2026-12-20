@@ -92,7 +92,7 @@ public sealed class AtemService : IAsyncDisposable
     private void OnSwitcherDisconnected()
     {
         Log.Warning("ATEM disconnected");
-        LastError = "Spojenie s ATEM sa prerušilo";
+        LastError = "Connection to the ATEM was lost";
         SetState(AtemConnectionState.Disconnected);
         _reconnectSignal.Release();
     }
