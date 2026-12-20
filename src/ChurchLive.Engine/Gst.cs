@@ -38,6 +38,9 @@ internal static unsafe partial class Gst
 
     private static bool _initialized;
 
+    /// <summary>The GStreamer installation in use (Windows), for the log.</summary>
+    public static string? RootPath { get; private set; }
+
     /// <summary>
     /// Locates the GStreamer runtime and initializes it. On Windows the official MSVC installer sets
     /// GSTREAMER_1_0_ROOT_MSVC_X86_64; its bin folder is added to PATH so dependent DLLs resolve.
@@ -54,6 +57,9 @@ internal static unsafe partial class Gst
                 throw new InvalidOperationException(
                     "GStreamer runtime not found. Install the MSVC x86_64 runtime from gstreamer.freedesktop.org.");
             }
+
+            RootPath = root;
+            if (IsBundled(root)) UseBundledPlugins(root);
 
             var bin = Path.Combine(root, "bin");
             var path = Environment.GetEnvironmentVariable("PATH") ?? "";
@@ -79,16 +85,36 @@ internal static unsafe partial class Gst
     {
         string?[] candidates =
         [
+            // The installer ships its own GStreamer next to the engine; it always wins, so the stream does not
+            // depend on (or break with) whatever GStreamer version is installed system-wide.
+            BundledRoot,
             Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64"),
             Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", EnvironmentVariableTarget.Machine),
             Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", EnvironmentVariableTarget.User),
             Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_X86_64"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "gstreamer", "1.0", "msvc_x86_64"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "gstreamer", "1.0", "msvc_x86_64"),
             @"C:\gstreamer\1.0\msvc_x86_64",
         ];
 
         return candidates.FirstOrDefault(c =>
             !string.IsNullOrWhiteSpace(c) && File.Exists(Path.Combine(c, "bin", "gstreamer-1.0-0.dll")));
+    }
+
+    private static string BundledRoot => Path.Combine(AppContext.BaseDirectory, "gstreamer");
+
+    private static bool IsBundled(string root)
+        => string.Equals(Path.GetFullPath(root), Path.GetFullPath(BundledRoot), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Points GStreamer only at the bundled plugins, with its own registry cache in the data folder.</summary>
+    private static void UseBundledPlugins(string root)
+    {
+        Environment.SetEnvironmentVariable("GST_PLUGIN_SYSTEM_PATH_1_0", Path.Combine(root, "lib", "gstreamer-1.0"));
+        Environment.SetEnvironmentVariable("GST_PLUGIN_PATH_1_0", null);
+        Environment.SetEnvironmentVariable("GST_PLUGIN_PATH", null);
+        var scanner = Path.Combine(root, "libexec", "gstreamer-1.0", "gst-plugin-scanner.exe");
+        if (File.Exists(scanner)) Environment.SetEnvironmentVariable("GST_PLUGIN_SCANNER_1_0", scanner);
+        Environment.SetEnvironmentVariable("GST_REGISTRY_1_0", Path.Combine(ChurchLive.Shared.AppPaths.DataDir, "gstreamer-registry.bin"));
     }
 
     private static IntPtr ResolveUnix(string name, Assembly assembly, DllImportSearchPath? path)

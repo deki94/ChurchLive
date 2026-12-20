@@ -36,7 +36,7 @@ string? unavailableReason = null;
 try
 {
     Gst.Init();
-    Log.Information("GStreamer {Version}", Gst.Version());
+    Log.Information("GStreamer {Version} from {Root}", Gst.Version(), Gst.RootPath ?? "system");
     foreach (var e in PipelineBuilder.VideoEncoders)
     {
         Log.Information("Encoder {Element}: {Available}", e.Element, Gst.HasElement(e.Element) ? "available" : "missing");
@@ -46,7 +46,7 @@ catch (Exception ex)
 {
     // Keep running so the UI can show the problem instead of restarting a crashing engine forever.
     Log.Fatal(ex, "GStreamer could not be initialized");
-    unavailableReason = "GStreamer nie je nainštalovaný alebo sa nedá načítať (pozri README). Stream nie je možné spustiť.";
+    unavailableReason = "GStreamer sa nedá načítať, stream nie je možné spustiť. Preinštaluj ChurchLive.";
 }
 
 using var cts = new CancellationTokenSource();

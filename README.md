@@ -31,9 +31,9 @@ ukladanie kľúča do Keychain a zdroje videa/zvuku pre macOS. iPad/iOS bude sam
 Každá zmena na GitHube automaticky vytvorí inštalátor:
 https://github.com/deki94/ChurchLive/releases/latest → stiahni `ChurchLive-Setup-….exe` a spusti.
 
-1. Nainštaluj **GStreamer 1.28** (MSVC 64-bit, „Complete“) z https://gstreamer.freedesktop.org/download/
-   (inštalátor ChurchLive ťa naň upozorní, ak chýba).
-2. Nainštaluj **ATEM Software Control**.
+1. GStreamer netreba inštalovať zvlášť: inštalátor ChurchLive obsahuje vlastnú kópiu (bez GPL pluginov)
+   a engine používa vždy ju, nezávisle od iných inštalácií GStreameru na PC.
+2. Nainštaluj **ATEM Software Control** (ovládač ATEMu).
 3. Spusti ChurchLive. Inštalátor z GitHubu zatiaľ ovláda ATEM len cez **simulátor** (ATEM SDK sa na GitHub
    build serveri nedá nainštalovať); s reálnym ATEM ho spustíš buildom podľa návodu nižšie.
 
@@ -44,11 +44,12 @@ Konfigurácia, logy a stav sú v `C:\ProgramData\ChurchLive`.
 | Čo | Prečo | Odkiaľ |
 | --- | --- | --- |
 | .NET 10 SDK (alebo Visual Studio 2026 / JetBrains Rider) | build a beh appky | https://dotnet.microsoft.com/download |
-| GStreamer 1.28, **MSVC 64-bit runtime**, inštalácia **Complete** | video engine | https://gstreamer.freedesktop.org/download/ |
+| GStreamer 1.28, **MSVC 64-bit runtime**, inštalácia **Complete** (len na vývoj; inštalátor ho pribaľuje) | video engine | https://gstreamer.freedesktop.org/download/ |
 | ATEM Software Control (najnovší) | ovládač a COM knižnica ATEM SDK | https://www.blackmagicdesign.com/support |
 
-Engine nájde GStreamer podľa premennej `GSTREAMER_1_0_ROOT_MSVC_X86_64` alebo v štandardnom priečinku
-`C:\Program Files\gstreamer\1.0\msvc_x86_64`, takže po inštalácii nie je potrebné odhlásenie ani reštart.
+Engine hľadá GStreamer najprv v podpriečinku `gstreamer` vedľa seba (tak je to v inštalácii), potom podľa premennej
+`GSTREAMER_1_0_ROOT_MSVC_X86_64` a v štandardných priečinkoch (`C:\Program Files\gstreamer\1.0\msvc_x86_64`,
+`%LOCALAPPDATA%\Programs\gstreamer\1.0\msvc_x86_64`), takže po inštalácii nie je potrebné odhlásenie ani reštart.
 Visual Studio netreba: skript pre ATEM SDK si vystačí s Windows PowerShell.
 
 ## Build
@@ -132,6 +133,7 @@ pád a obnova enginu so samočinným pokračovaním streamu, ovládanie simulát
 
 ## Licencie
 
-GStreamer (LGPL-2.1, dynamicky linkovaný, nepoužívame GPL pluginy ako x264), OpenH264 (BSD),
+GStreamer (LGPL-2.1, dynamicky linkovaný a pribalený v nezmenenej podobe; build odstraňuje GPL pluginy ako x264,
+licencie sú v `gstreamer\share\licenses`), OpenH264 (BSD),
 ATEM Switchers SDK (licencia Blackmagic, vyžaduje ATEM Software Control), Avalonia, CommunityToolkit.Mvvm a Serilog (MIT / Apache 2.0).
 Podrobnosti v návrhu architektúry, sekcia Licencie.

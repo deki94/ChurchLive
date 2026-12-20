@@ -32,6 +32,38 @@ jobs:
           dotnet publish src/ChurchLive.Engine/ChurchLive.Engine.csproj -c Release -r win-x64 --self-contained -p:Version=$env:CL_VERSION -o publish
           if (!(Test-Path publish/ChurchLive.exe) -or !(Test-Path publish/ChurchLive.Engine.exe)) { throw "publish output incomplete" }
 
+      - name: Bundle GStreamer runtime (LGPL, without GPL plugins)
+        shell: pwsh
+        env:
+          GST_VERSION: "1.28.9"
+        run: |
+          $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc/"
+          $listing = (Invoke-WebRequest $base -UseBasicParsing).Links.href
+          $name = $listing | Where-Object { $_ -match "^gstreamer-1\.0-msvc-x86_64-$([regex]::Escape($env:GST_VERSION))\.exe$" } | Select-Object -First 1
+          if (!$name) { throw "GStreamer runtime installer not found in $base ($($listing -join ', '))" }
+          Invoke-WebRequest "$base$name" -OutFile gst-setup.exe -UseBasicParsing
+          $gst = "C:\gst-runtime"
+          $p = Start-Process gst-setup.exe -ArgumentList "/VERYSILENT","/NORESTART","/SUPPRESSMSGBOXES","/CURRENTUSER","/TYPE=runtime","/DIR=$gst" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "GStreamer setup failed: $($p.ExitCode)" }
+          if (!(Test-Path "$gst\bin\gstreamer-1.0-0.dll")) { throw "GStreamer runtime not where expected: $(Get-ChildItem $gst -Recurse -Depth 1 | Out-String)" }
+
+          $dest = "publish\gstreamer"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          foreach ($dir in "bin", "lib\gstreamer-1.0", "libexec\gstreamer-1.0", "share\licenses") {
+            if (Test-Path "$gst\$dir") { Copy-Item "$gst\$dir" -Destination "$dest\$dir" -Recurse -Force }
+          }
+
+          # Keep the product LGPL-only: drop GPL plugins and libraries (x264, x265, a52dec, dvdread, mpeg2dec, cdio, sid).
+          $gpl = "*x264*", "*x265*", "*a52*", "*dvdread*", "*mpeg2dec*", "*cdio*", "*gstsid*", "*postproc*"
+          Get-ChildItem $dest -Recurse -File -Include $gpl | ForEach-Object { Write-Host "Removing GPL file $($_.Name)"; Remove-Item $_.FullName -Force }
+          # Command-line tools and debug symbols are not needed at runtime.
+          Get-ChildItem $dest -Recurse -File -Include "*.pdb", "*.lib" | Remove-Item -Force
+
+          foreach ($plugin in "gstqsv.dll", "gstmediafoundation.dll", "gstwasapi2.dll", "gstrtmp2.dll", "gstflv.dll", "gstopenh264.dll") {
+            if (!(Test-Path "$dest\lib\gstreamer-1.0\$plugin")) { throw "Required plugin $plugin missing from the GStreamer runtime" }
+          }
+          "{0:N0} MB bundled GStreamer" -f ((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+
       - name: Build installer
         shell: pwsh
         run: |
