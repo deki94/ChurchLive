@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using ChurchLive.Core.Atem;
 using ChurchLive.Core.Engine;
+using ChurchLive.Core.Ptz;
 using ChurchLive.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,14 +20,17 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ChurchLiveConfig _config;
     private readonly AtemService _atem;
     private readonly EngineSupervisor _engine;
+    private readonly PtzService _ptz;
     private int _refreshPending;
     private bool _atemWasConnected;
 
-    public MainViewModel(ChurchLiveConfig config, AtemService atem, EngineSupervisor engine)
+    public MainViewModel(ChurchLiveConfig config, AtemService atem, EngineSupervisor engine, PtzService ptz)
     {
         _config = config;
         _atem = atem;
         _engine = engine;
+        _ptz = ptz;
+        Ptz = new PtzViewModel(config, ptz, () => ConfigStore.Save(_config));
 
         BuildCameraTiles();
 
@@ -37,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _atem.Changed += ScheduleRefresh;
         _engine.Changed += ScheduleRefresh;
+        _ptz.Changed += ScheduleRefresh;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         clock.Tick += (_, _) => UpdateClock();
@@ -46,6 +51,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public ObservableCollection<CameraTileViewModel> Cameras { get; } = [];
+
+    public PtzViewModel Ptz { get; }
 
     private bool AtemSimulated => _config.Atem.UseSimulator || !AtemSupport.HardwareAvailable;
 
@@ -149,6 +156,8 @@ public sealed partial class MainViewModel : ObservableObject
         var atemChanged = settings.ApplyTo(_config);
         ConfigStore.Save(_config);
         BuildCameraTiles();
+        _ptz.Configure(_config);
+        Ptz.RebuildChips();
         if (atemChanged) _atem.Reconnect();
         StreamMessage = "";
         Refresh();
@@ -215,6 +224,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         PreviewTitle = TitleFor(preview);
+
+        // PTZ follows preview: the operator frames the next shot before cutting to it. Without an ATEM the PTZ panel
+        // keeps working with the camera chosen last (or picked in the PTZ header).
+        if (connected) Ptz.FollowPreview(Cameras.FirstOrDefault(c => c.AtemInputId == preview)?.Number ?? 0);
+        else Ptz.Refresh();
         ProgramTitle = TitleFor(program);
     }
 

@@ -71,3 +71,5 @@ recording, audio → 4 person auto-tracking.
   via QuickSync (slate + silence, no ATEM attached). Real ATEM switching still untested.
 - Engine checks capture devices with separate probe pipelines (SourceProbe): missing devices go straight to
   slate / silence, and recovery is detected without interrupting the running stream.
+- Phase 2 started: PTZ (Core/Ptz: PanasonicPtzCamera with paced command queue, simulator, PtzService; PTZ panel
+  follows preview). Tested against a fake aw_ptz HTTP server only; real UE70 untested. Multiview previews still to do.

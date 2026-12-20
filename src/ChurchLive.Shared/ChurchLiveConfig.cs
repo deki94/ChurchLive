@@ -7,6 +7,7 @@ public sealed class ChurchLiveConfig
 {
     public AtemConfig Atem { get; set; } = new();
     public EngineConfig Engine { get; set; } = new();
+    public PtzConfig Ptz { get; set; } = new();
     public List<CameraConfig> Cameras { get; set; } =
     [
         new() { AtemInputId = 1, Name = "Camera 1" },
@@ -28,6 +29,21 @@ public sealed class AtemConfig
     public int ReconnectIntervalSeconds { get; set; } = 2;
 }
 
+public sealed class PtzConfig
+{
+    /// <summary>
+    /// Minimum time between two commands to one camera. Panasonic's interface spec asks for 130 ms; the HE70-series
+    /// summary allows 45 ms over IP. Start safe and lower it only after testing with the real cameras.
+    /// </summary>
+    public int MinCommandIntervalMs { get; set; } = 130;
+
+    /// <summary>Seconds between status polls (online check and zoom position).</summary>
+    public int PollIntervalSeconds { get; set; } = 2;
+
+    /// <summary>Simulate every PTZ camera that has an address (testing without cameras).</summary>
+    public bool UseSimulator { get; set; }
+}
+
 public sealed class CameraConfig
 {
     /// <summary>ATEM input id (1-4 are the HDMI inputs on an ATEM Mini Pro).</summary>
@@ -37,6 +53,9 @@ public sealed class CameraConfig
 
     /// <summary>IP address of a Panasonic PTZ camera on this input; empty = not a PTZ camera.</summary>
     public string PtzAddress { get; set; } = "";
+
+    /// <summary>Preset names shown on the preset buttons, by preset number (1-8).</summary>
+    public Dictionary<int, string> PresetNames { get; set; } = [];
 }
 
 public sealed class EngineConfig

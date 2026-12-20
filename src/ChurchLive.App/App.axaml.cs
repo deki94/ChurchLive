@@ -1,3 +1,4 @@
+using ChurchLive.Core.Ptz;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -14,6 +15,7 @@ namespace ChurchLive.App;
 public partial class App : Application
 {
     private AtemService? _atem;
+    private PtzService? _ptz;
     private EngineSupervisor? _engine;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -34,10 +36,12 @@ public partial class App : Application
         // Read on every connect, so switching the simulator in Settings takes effect without a restart.
         _atem = new AtemService(config.Atem, () => AtemSupport.Create(config.Atem.UseSimulator || !AtemSupport.HardwareAvailable));
         _engine = new EngineSupervisor(EnginePath());
+        _ptz = new PtzService();
+        _ptz.Configure(config);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var vm = new MainViewModel(config, _atem, _engine);
+            var vm = new MainViewModel(config, _atem, _engine, _ptz);
             desktop.MainWindow = new MainWindow { DataContext = vm };
             desktop.Exit += (_, _) => Shutdown();
         }
@@ -58,6 +62,7 @@ public partial class App : Application
         // The engine process keeps streaming on purpose; only our connections are closed.
         try
         {
+            _ptz?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
             _atem?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
             _engine?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
         }

@@ -1,4 +1,4 @@
-# ChurchLive – MVP (phase 1)
+# ChurchLive
 
 Camera switching with an ATEM Mini Pro and streaming the ATEM USB program feed to YouTube.
 Architecture proposal: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
@@ -19,8 +19,14 @@ Architecture proposal: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
     15 s in the background, without interrupting the stream, and the real picture returns as soon as it works.
   - Missing audio device: the stream keeps running with silence; recovery works the same way.
   - ATEM disconnected (network): the UI shows a red status and reconnects every 2 s; the stream is not affected.
+- **PTZ cameras (Panasonic AW-UE70 and the AW-HE/UE family)** over the HTTP `aw_ptz` interface: joystick (pan/tilt,
+  further = faster), zoom slider with the camera's position, speed 1–10, 8 presets per camera (click = recall,
+  right-click = save / rename). The PTZ panel controls the camera on **preview** (frame the next shot, then cut); the
+  camera buttons in the PTZ header pick one by hand, which also works without an ATEM. Commands keep the minimum interval
+  the camera needs (default 130 ms, Settings), a joystick never builds a backlog, and a stop that does not reach the camera
+  is repeated until it does. Top bar: green = online, amber = standby, red = not reachable.
 - Look follows the approved design (`design/ui-reference-gemini.png`, result: `design/churchlive-ui-avalonia.png`).
-  The PTZ, ChurchSlide and Audio panels are placeholders that come alive in phases 2–4.
+  The ChurchSlide and Audio panels and person tracking are placeholders that come alive in phases 3–4.
 
 ## Platforms
 

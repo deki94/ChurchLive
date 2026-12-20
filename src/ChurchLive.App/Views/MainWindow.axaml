@@ -37,12 +37,24 @@
                             <TextBlock Text="{Binding AtemLabel}" FontWeight="SemiBold" />
                         </StackPanel>
                     </Border>
-                    <Border Classes="chip" ToolTip.Tip="PTZ control comes in phase 2">
+                    <Border Classes="chip" ToolTip.Tip="PTZ cameras (set their IP addresses in Settings)">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="PTZ:" Classes="muted" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="1" Margin="0,0,8,0" />
-                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="2" Margin="0,0,8,0" />
-                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="3" />
+                            <TextBlock Text="none" Classes="muted" VerticalAlignment="Center"
+                                       IsVisible="{Binding !Ptz.Chips.Count}" />
+                            <ItemsControl ItemsSource="{Binding Ptz.Chips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PtzChipViewModel">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,8,0" ToolTip.Tip="{Binding Tooltip}" Background="Transparent">
+                                            <Ellipse Classes="dot" Fill="{Binding Health, Converter={x:Static app:HealthToBrushConverter.Instance}}" Margin="0,0,3,0" />
+                                            <TextBlock Text="{Binding Number}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                     <Border Classes="chip" ToolTip.Tip="ChurchSlide link comes in phase 3">
@@ -222,14 +234,87 @@
 
         <!-- ============================================================ BOTTOM PANELS -->
         <Grid Grid.Row="3" ColumnDefinitions="2*,8,*,8,*,8,1.4*">
-            <!-- PTZ (Phase 2 / 4) -->
+            <!-- PTZ (phase 2; person tracking in phase 4) -->
             <Border Grid.Column="0" Classes="panel">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="PTZ CONTROL" Classes="header" Margin="0,0,0,8" />
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.6">
-                        <TextBlock Text="Joystick, zoom, presets and person tracking" HorizontalAlignment="Center" />
-                        <TextBlock Text="Phase 2 (presets) and phase 4 (person tracking)" Classes="muted" HorizontalAlignment="Center" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Left" Text="PTZ CONTROL" Classes="header" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Border DockPanel.Dock="Left" Classes="ptzBadge" IsVisible="{Binding Ptz.HasTarget}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Classes="dot" Fill="{Binding Ptz.TargetHealth, Converter={x:Static app:HealthToBrushConverter.Instance}}" />
+                                <TextBlock Text="{Binding Ptz.TargetLabel}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Ptz.TargetLabel}" Classes="muted" VerticalAlignment="Center"
+                                   IsVisible="{Binding !Ptz.HasTarget}" />
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Ptz.Chips}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PtzChipViewModel">
+                                    <Button Classes="flat option" Classes.active="{Binding IsTarget}" Content="{Binding Name}" Command="{Binding SelectCommand}"
+                                            Margin="4,0,0,0" ToolTip.Tip="Control this camera" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Ptz.TargetStatus}" Classes="muted" VerticalAlignment="Center" Margin="10,0"
+                                   TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+
+                    <Grid ColumnDefinitions="Auto,14,*" IsEnabled="{Binding Ptz.HasTarget}">
+                        <!-- Joystick, zoom, speed -->
+                        <StackPanel Grid.Column="0" Width="210">
+                            <views:Joystick Width="112" Height="112" HorizontalAlignment="Center"
+                                            XValue="{Binding Ptz.Pan}" YValue="{Binding Ptz.Tilt}" />
+                            <Grid ColumnDefinitions="54,*,40" Margin="0,2,0,0" Height="30">
+                                <TextBlock Text="Zoom" Classes="muted" VerticalAlignment="Center" />
+                                <Slider x:Name="ZoomSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Ptz.ZoomPercent}"
+                                        Focusable="False" VerticalAlignment="Center" Margin="0,-8" />
+                                <TextBlock Grid.Column="2" Text="{Binding Ptz.ZoomPercent, StringFormat='{}{0:0}%'}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="54,*,40" Height="30">
+                                <TextBlock Text="Speed" Classes="muted" VerticalAlignment="Center" />
+                                <Slider Grid.Column="1" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Ptz.Speed}" Focusable="False" VerticalAlignment="Center" Margin="0,-8" />
+                                <TextBlock Grid.Column="2" Text="{Binding Ptz.Speed, StringFormat='{}{0:0}'}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Presets + tracking -->
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Text="Presets (click = recall, right-click = save / rename)" Classes="muted" Margin="0,0,0,4" />
+                            <Border DockPanel.Dock="Bottom" Classes="tracking" Margin="0,6,0,0" IsEnabled="False" Opacity="0.55">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="Phase 4" Classes="muted" VerticalAlignment="Center" />
+                                    <ToggleSwitch IsChecked="False" OnContent="" OffContent="" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Person tracking" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Ptz.Presets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="4" Rows="2" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PresetViewModel">
+                                        <Button Classes="flat preset" Classes.active="{Binding IsActive}" Command="{Binding RecallCommand}" Margin="0,0,6,6">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="{Binding StoreLabel}" Command="{Binding StoreCommand}" />
+                                                    <MenuItem Header="Rename…" Command="{Binding RenameCommand}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <Grid RowDefinitions="Auto,*">
+                                                <TextBlock Text="{Binding Number}" Classes="muted" FontSize="10" />
+                                                <TextBlock Grid.Row="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Bottom"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DockPanel>
+                    </Grid>
                 </DockPanel>
             </Border>
 

@@ -46,6 +46,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             Cameras.Add(new CameraSettingsViewModel { Number = n++, Name = cam.Name, AtemInput = cam.AtemInputId, PtzAddress = cam.PtzAddress });
         }
 
+        PtzSimulator = config.Ptz.UseSimulator;
+        PtzIntervalMs = config.Ptz.MinCommandIntervalMs;
+
         _savedVideoDevice = config.Engine.VideoDeviceName;
         _savedAudioDevice = config.Engine.AudioDeviceId;
         VideoBitrateKbps = config.Engine.VideoBitrateKbps;
@@ -85,6 +88,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ---------------------------------------------------------------- cameras
 
     public ObservableCollection<CameraSettingsViewModel> Cameras { get; } = [];
+    [ObservableProperty] private bool _ptzSimulator;
+    [ObservableProperty] private decimal? _ptzIntervalMs = 130;
 
     // ---------------------------------------------------------------- video and audio
 
@@ -149,6 +154,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (cam.PtzAddress.Trim().Length > 0 && !IPAddress.TryParse(cam.PtzAddress.Trim(), out _)) return $"Camera {cam.Number}: the PTZ address is not a valid IP address.";
         }
 
+        if (PtzIntervalMs is null or < 20 or > 1000) return "PTZ command interval must be 20–1000 ms.";
         if (VideoBitrateKbps is null or < 1000 or > 20000) return "Video bitrate must be 1000–20000 kbit/s.";
         var server = YouTubeServer.Trim();
         if (!server.StartsWith("rtmp://", StringComparison.OrdinalIgnoreCase) && !server.StartsWith("rtmps://", StringComparison.OrdinalIgnoreCase))
@@ -172,7 +178,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             Name = c.Name.Trim(),
             AtemInputId = (long)(c.AtemInput ?? c.Number),
             PtzAddress = c.PtzAddress.Trim(),
+            PresetNames = config.Cameras.ElementAtOrDefault(c.Number - 1)?.PresetNames ?? [],
         }).ToList();
+
+        config.Ptz.UseSimulator = PtzSimulator;
+        config.Ptz.MinCommandIntervalMs = (int)(PtzIntervalMs ?? 130);
 
         config.Engine.VideoDeviceName = SelectedVideoDevice?.Id ?? "";
         config.Engine.AudioDeviceId = SelectedAudioDevice?.Id ?? "";
