@@ -1,0 +1,82 @@
+using ChurchLive.Engine;
+using ChurchLive.Shared;
+using Serilog;
+
+// ChurchLive.Engine: headless process that owns the program stream.
+// Usage: ChurchLive.Engine [--output <rtmp(s)://... | file:C:/path/test.flv>] [--start]
+//   --output  overrides the destination (handy for a local test recording without a stream key)
+//   --start   starts streaming immediately (without waiting for the UI)
+
+Logging.Init("Engine");
+Log.Information("ChurchLive.Engine {Version} starting", typeof(StreamSession).Assembly.GetName().Version);
+
+using var mutex = new Mutex(initiallyOwned: true, IpcNames.EngineMutex, out var createdNew);
+if (!createdNew)
+{
+    Log.Warning("Another engine instance is already running, exiting");
+    return 2;
+}
+
+string? outputOverride = null;
+var startNow = false;
+for (var i = 0; i < args.Length; i++)
+{
+    switch (args[i])
+    {
+        case "--output" when i + 1 < args.Length:
+            outputOverride = args[++i];
+            break;
+        case "--start":
+            startNow = true;
+            break;
+    }
+}
+
+try
+{
+    Gst.Init();
+    Log.Information("GStreamer {Version}", Gst.Version());
+    foreach (var e in PipelineBuilder.VideoEncoders)
+    {
+        Log.Information("Encoder {Element}: {Available}", e.Element, Gst.HasElement(e.Element) ? "available" : "missing");
+    }
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "GStreamer could not be initialized");
+    return 1;
+}
+
+using var cts = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+
+using var session = new StreamSession(
+    configProvider: () => ConfigStore.Load().Engine, // re-read on every attempt so UI changes apply on restart
+    locationProvider: target => outputOverride ?? BuildLocation(target));
+
+if (startNow || ResumeState.ShouldResume())
+{
+    Log.Information(startNow ? "Starting stream (--start)" : "Resuming stream after engine restart");
+    session.Start();
+}
+
+var host = new EngineHost(session);
+try
+{
+    await host.RunAsync(cts.Token);
+}
+finally
+{
+    session.Stop();
+    Log.Information("Engine exiting");
+    await Log.CloseAndFlushAsync();
+}
+
+return 0;
+
+static string BuildLocation(StreamTargetConfig target)
+{
+    if (!target.HasKey) throw new InvalidOperationException($"Chýba kľúč streamu pre {target.Name}.");
+    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Stream keys are protected with Windows DPAPI.");
+    return target.ServerUrl.TrimEnd('/') + "/" + SecretProtector.Unprotect(target.ProtectedStreamKey);
+}

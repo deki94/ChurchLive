@@ -1,0 +1,34 @@
+{
+  // Copy to C:\ProgramData\ChurchLive\churchlive.json (the app creates a default file on first start).
+  "atem": {
+    "address": "192.168.10.240",
+    "useSimulator": false,
+    "reconnectIntervalSeconds": 2
+  },
+  "engine": {
+    // Name of the ATEM USB webcam as Windows sees it (gst-device-monitor-1.0 Video/Source).
+    "videoDeviceName": "Blackmagic Design",
+    // WASAPI device id for audio; empty = default recording device (gst-device-monitor-1.0 Audio/Source).
+    "audioDeviceId": "",
+    "width": 1920,
+    "height": 1080,
+    "framerate": 30,
+    "videoBitrateKbps": 6000,
+    "keyframeIntervalSeconds": 2,
+    "audioBitrateKbps": 160,
+    // Empty = automatic (QuickSync > NVENC > AMF > Media Foundation > OpenH264).
+    "forcedEncoder": "",
+    "youTube": {
+      "name": "YouTube",
+      "serverUrl": "rtmps://a.rtmps.youtube.com/live2",
+      // Set through the app (gear icon), stored encrypted with Windows DPAPI.
+      "protectedStreamKey": ""
+    }
+  },
+  "cameras": [
+    { "atemInputId": 1, "name": "Kamera 1" },
+    { "atemInputId": 2, "name": "Kamera 2" },
+    { "atemInputId": 3, "name": "Kamera 3" },
+    { "atemInputId": 4, "name": "Kamera 4" }
+  ]
+}

@@ -1,0 +1,88 @@
+using System.Text.Json.Serialization;
+
+namespace ChurchLive.Shared;
+
+/// <summary>Root configuration, stored as JSON in <see cref="AppPaths.ConfigFile"/>.</summary>
+public sealed class ChurchLiveConfig
+{
+    public AtemConfig Atem { get; set; } = new();
+    public EngineConfig Engine { get; set; } = new();
+    public List<CameraConfig> Cameras { get; set; } =
+    [
+        new() { AtemInputId = 1, Name = "Kamera 1" },
+        new() { AtemInputId = 2, Name = "Kamera 2" },
+        new() { AtemInputId = 3, Name = "Kamera 3" },
+        new() { AtemInputId = 4, Name = "Kamera 4" },
+    ];
+}
+
+public sealed class AtemConfig
+{
+    /// <summary>IP address of the ATEM switcher.</summary>
+    public string Address { get; set; } = "192.168.10.240";
+
+    /// <summary>Use the built-in simulator instead of real hardware (development without an ATEM).</summary>
+    public bool UseSimulator { get; set; }
+
+    /// <summary>Seconds between reconnect attempts.</summary>
+    public int ReconnectIntervalSeconds { get; set; } = 2;
+}
+
+public sealed class CameraConfig
+{
+    /// <summary>ATEM input id (1-4 are the HDMI inputs on an ATEM Mini Pro).</summary>
+    public long AtemInputId { get; set; }
+
+    public string Name { get; set; } = "";
+}
+
+public sealed class EngineConfig
+{
+    /// <summary>
+    /// Media Foundation device name of the program feed (the ATEM USB webcam output).
+    /// Empty = first video capture device.
+    /// </summary>
+    public string VideoDeviceName { get; set; } = "Blackmagic Design";
+
+    /// <summary>WASAPI device id for program audio. Empty = default recording device.</summary>
+    public string AudioDeviceId { get; set; } = "";
+
+    public int Width { get; set; } = 1920;
+    public int Height { get; set; } = 1080;
+    public int Framerate { get; set; } = 30;
+
+    /// <summary>Video bitrate in kbit/s (CBR).</summary>
+    public int VideoBitrateKbps { get; set; } = 6000;
+
+    /// <summary>Keyframe interval in seconds (YouTube and Facebook require 2 s or less).</summary>
+    public int KeyframeIntervalSeconds { get; set; } = 2;
+
+    /// <summary>Audio bitrate in kbit/s.</summary>
+    public int AudioBitrateKbps { get; set; } = 160;
+
+    /// <summary>
+    /// Forces a specific GStreamer H.264 encoder element (e.g. "qsvh264enc").
+    /// Empty = pick the best available automatically.
+    /// </summary>
+    public string ForcedEncoder { get; set; } = "";
+
+    public StreamTargetConfig YouTube { get; set; } = new()
+    {
+        Name = "YouTube",
+        ServerUrl = "rtmps://a.rtmps.youtube.com/live2",
+    };
+}
+
+public sealed class StreamTargetConfig
+{
+    public string Name { get; set; } = "";
+
+    /// <summary>Ingest server URL without the stream key.</summary>
+    public string ServerUrl { get; set; } = "";
+
+    /// <summary>Stream key encrypted with Windows DPAPI (base64). Never stored in plain text.</summary>
+    public string ProtectedStreamKey { get; set; } = "";
+
+    [JsonIgnore]
+    public bool HasKey => !string.IsNullOrEmpty(ProtectedStreamKey);
+}

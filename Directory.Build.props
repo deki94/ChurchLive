@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <Company>ChurchLive</Company>
+    <!-- Allows building the Windows-only projects (WPF) on non-Windows CI machines. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- 64-bit only: the ATEM SDK COM server and GStreamer MSVC runtime are x64. -->
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ChurchLive</AssemblyName>
+    <RootNamespace>ChurchLive.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChurchLive.Shared\ChurchLive.Shared.csproj" />
+    <ProjectReference Include="..\ChurchLive.Core\ChurchLive.Core.csproj" />
+    <ProjectReference Include="..\ChurchLive.Atem\ChurchLive.Atem.csproj" />
+    <!-- The engine runs as its own process; referencing it copies ChurchLive.Engine.exe next to the app. -->
+    <ProjectReference Include="..\ChurchLive.Engine\ChurchLive.Engine.csproj" />
+  </ItemGroup>
+</Project>

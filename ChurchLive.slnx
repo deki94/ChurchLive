@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ChurchLive.App/ChurchLive.App.csproj" />
+    <Project Path="src/ChurchLive.Atem/ChurchLive.Atem.csproj" />
+    <Project Path="src/ChurchLive.Core/ChurchLive.Core.csproj" />
+    <Project Path="src/ChurchLive.Engine/ChurchLive.Engine.csproj" />
+    <Project Path="src/ChurchLive.Shared/ChurchLive.Shared.csproj" />
+  </Folder>
+</Solution>

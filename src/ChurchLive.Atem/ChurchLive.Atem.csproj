@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Real ATEM support through the Blackmagic ATEM Switchers SDK (COM).
+    Needs lib\Interop.BMDSwitcherAPI.dll, generated on a Windows PC with ATEM Software Control installed:
+      powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1
+    Without that file this project still builds, and the app falls back to the simulator.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('..\..\lib\Interop.BMDSwitcherAPI.dll')">
+    <HasAtemSdk>true</HasAtemSdk>
+    <DefineConstants>$(DefineConstants);ATEM_SDK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChurchLive.Core\ChurchLive.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasAtemSdk)' != 'true'">
+    <Compile Remove="BmdAtemSwitcher.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasAtemSdk)' == 'true'">
+    <Reference Include="Interop.BMDSwitcherAPI">
+      <HintPath>..\..\lib\Interop.BMDSwitcherAPI.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
