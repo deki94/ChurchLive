@@ -108,6 +108,23 @@ internal static class PipelineBuilder
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Short pipeline that only checks that the ATEM USB capture device opens and delivers frames.
+    /// It runs next to the live stream, so a check never interrupts what viewers see.
+    /// </summary>
+    public static string BuildVideoProbe(EngineConfig c)
+    {
+        var device = string.IsNullOrWhiteSpace(c.VideoDeviceName) ? "" : $" device-name=\"{Escape(c.VideoDeviceName)}\"";
+        return $"mfvideosrc{device} num-buffers=5 ! fakesink sync=false";
+    }
+
+    /// <summary>Short pipeline that only checks that the audio device opens and delivers samples.</summary>
+    public static string BuildAudioProbe(EngineConfig c)
+    {
+        var device = string.IsNullOrWhiteSpace(c.AudioDeviceId) ? "" : $" device=\"{Escape(c.AudioDeviceId)}\"";
+        return $"wasapi2src{device} num-buffers=10 ! fakesink sync=false";
+    }
+
     private static string BuildAac(string element, int kbps) => element switch
     {
         // mfaacenc only accepts 96/128/160/192 kbit/s.

@@ -46,10 +46,10 @@ Konfigurácia, logy a stav sú v `C:\ProgramData\ChurchLive`.
 | .NET 10 SDK (alebo Visual Studio 2026 / JetBrains Rider) | build a beh appky | https://dotnet.microsoft.com/download |
 | GStreamer 1.28, **MSVC 64-bit runtime**, inštalácia **Complete** | video engine | https://gstreamer.freedesktop.org/download/ |
 | ATEM Software Control (najnovší) | ovládač a COM knižnica ATEM SDK | https://www.blackmagicdesign.com/support |
-| „.NET Framework 4.8 development tools“ (komponent vo Visual Studio Installer) | TlbImp.exe na vygenerovanie ATEM interop knižnice | Visual Studio Installer |
 
-Inštalátor GStreameru nastaví premennú `GSTREAMER_1_0_ROOT_MSVC_X86_64`; engine si podľa nej nájde knižnice.
-Po inštalácii GStreameru sa odhlás a prihlás (alebo reštartuj PC), aby sa premenná prejavila.
+Engine nájde GStreamer podľa premennej `GSTREAMER_1_0_ROOT_MSVC_X86_64` alebo v štandardnom priečinku
+`C:\Program Files\gstreamer\1.0\msvc_x86_64`, takže po inštalácii nie je potrebné odhlásenie ani reštart.
+Visual Studio netreba: skript pre ATEM SDK si vystačí s Windows PowerShell.
 
 ## Build
 
@@ -57,8 +57,8 @@ Po inštalácii GStreameru sa odhlás a prihlás (alebo reštartuj PC), aby sa p
 # 1) jednorazovo: .NET obal pre ATEM SDK (bez neho appka beží so simulátorom ATEM)
 powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1
 
-# 2) build
-dotnet build ChurchLive.slnx -c Release
+# 2) build (prvý build po vygenerovaní ATEM obalu s --no-incremental, aby sa použil skutočný ATEM namiesto simulátora)
+dotnet build ChurchLive.slnx -c Release --no-incremental
 
 # 3) spustenie
 src\ChurchLive.App\bin\Release\net10.0-windows\ChurchLive.exe

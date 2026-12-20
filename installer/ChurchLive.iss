@@ -47,12 +47,23 @@ Name: "desktopicon"; Description: "Vytvoriť ikonu na pracovnej ploche"; Flags: 
 Filename: "{app}\ChurchLive.exe"; Description: "Spustiť ChurchLive"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function GStreamerRootOk(Root: String): Boolean;
+begin
+  Result := (Root <> '') and FileExists(AddBackslash(Root) + 'bin\gstreamer-1.0-0.dll');
+end;
+
+{ The engine checks the same places (Gst.FindWindowsRoot): the environment variable from the machine or
+  the user, then the default install folders. }
 function GStreamerInstalled(): Boolean;
 var
   Root: String;
 begin
-  Result := RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
-    'GSTREAMER_1_0_ROOT_MSVC_X86_64', Root) and DirExists(Root);
+  Result := False;
+  if RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+    'GSTREAMER_1_0_ROOT_MSVC_X86_64', Root) and GStreamerRootOk(Root) then Result := True
+  else if RegQueryStringValue(HKCU, 'Environment', 'GSTREAMER_1_0_ROOT_MSVC_X86_64', Root) and GStreamerRootOk(Root) then Result := True
+  else if GStreamerRootOk(ExpandConstant('{commonpf64}\gstreamer\1.0\msvc_x86_64')) then Result := True
+  else if GStreamerRootOk('C:\gstreamer\1.0\msvc_x86_64') then Result := True;
 end;
 
 function InitializeSetup(): Boolean;

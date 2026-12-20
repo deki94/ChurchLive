@@ -34,7 +34,17 @@ internal sealed unsafe class StreamSession : IDisposable
     /// <summary>After this many consecutive failures of the ATEM feed we stream a slate and retry the real feed later.</summary>
     private const int VideoFailuresBeforeFallback = 2;
 
-    private static readonly TimeSpan RetryRealSourceAfter = TimeSpan.FromSeconds(60);
+    /// <summary>
+    /// While on slate / silence the real devices are checked with a separate probe pipeline, so the check itself
+    /// never interrupts the stream. Only a successful probe restarts the pipeline. If the device then fails again
+    /// (a flapping cable), the next checks wait longer: 15, 30, 60, 120, 240 s.
+    /// </summary>
+    private static readonly TimeSpan ProbeInterval = TimeSpan.FromSeconds(15);
+
+    private const int MaxProbeBackoffSteps = 4;
+
+    /// <summary>A real source that streamed this long counts as recovered, which resets the probe back-off.</summary>
+    private static readonly TimeSpan StableRecovery = TimeSpan.FromMinutes(2);
 
     private readonly Func<EngineConfig> _configProvider;
     private readonly Func<StreamTargetConfig, string> _locationProvider;
@@ -53,8 +63,9 @@ internal sealed unsafe class StreamSession : IDisposable
 
     private int _videoFailures;
     private int _audioFailures;
-    private DateTime _videoFallbackSince;
-    private DateTime _audioFallbackSince;
+    private int _recoveries;
+    private bool _lastRunWentLive;
+    private bool _restartNow;
 
     private readonly string? _unavailableReason;
 
@@ -95,6 +106,7 @@ internal sealed unsafe class StreamSession : IDisposable
         {
             if (_thread is { IsAlive: true }) return;
             _brokenEncoders.Clear();
+            _lastRunWentLive = false;
             _thread = new Thread(Run) { IsBackground = true, Name = "StreamSession" };
             _thread.Start();
         }
@@ -130,6 +142,14 @@ internal sealed unsafe class StreamSession : IDisposable
 
             if (!_wantsStreaming || _disposed) break;
 
+            if (_restartNow)
+            {
+                // Planned switch from slate / silence back to the real device: no back-off, no error state.
+                _restartNow = false;
+                Log.Information("{Reason}", failure);
+                continue;
+            }
+
             attempt++;
             var delay = Backoff[Math.Min(attempt - 1, Backoff.Length - 1)];
             Log.Warning("Stream interrupted ({Reason}); retry {Attempt} in {Delay}s", failure, attempt, delay.TotalSeconds);
@@ -160,6 +180,12 @@ internal sealed unsafe class StreamSession : IDisposable
     private string? RunOnce(ref int attempt)
     {
         var config = _configProvider();
+
+        // Before (re)opening the devices after a start or a failed attempt, check them quickly. A missing device
+        // goes straight to slate / silence instead of costing several failed attempts with back-off.
+        if (!_lastRunWentLive) ProbeSourcesBeforeStart(config);
+        _lastRunWentLive = false;
+
         var plan = MakePlan(config);
         if (plan is null) return "Nie je dostupný žiadny H.264 alebo AAC enkodér (skontroluj inštaláciu GStreamer).";
 
@@ -208,6 +234,10 @@ internal sealed unsafe class StreamSession : IDisposable
             var rateWindow = Stopwatch.StartNew();
             var bytesAtWindowStart = 0L;
             var isLive = false;
+            var onFallback = plan.UseVideoFallback || plan.UseAudioFallback;
+            var nextProbeAt = DateTime.UtcNow + CurrentProbeInterval();
+            Task<(bool Video, bool Audio)>? probe = null;
+            var realSourceLive = Stopwatch.StartNew();
 
             while (_wantsStreaming && !_disposed)
             {
@@ -279,17 +309,36 @@ internal sealed unsafe class StreamSession : IDisposable
                     Publish(s => s with { BitrateKbps = kbps });
                 }
 
-                // Periodically try to get back from the slate / silence to the real devices.
-                if (plan.UseVideoFallback && DateTime.UtcNow - _videoFallbackSince > RetryRealSourceAfter)
+                if (!onFallback && isLive && _recoveries > 0 && realSourceLive.Elapsed > StableRecovery)
                 {
-                    _videoFailures = 0;
-                    return "Skúšam znova pripojiť ATEM USB.";
+                    _recoveries = 0;
                 }
 
-                if (plan.UseAudioFallback && DateTime.UtcNow - _audioFallbackSince > RetryRealSourceAfter)
+                // On slate / silence: check the real devices in the background; restart only once one works.
+                if (onFallback && isLive)
                 {
-                    _audioFailures = 0;
-                    return "Skúšam znova pripojiť zvuk.";
+                    if (probe is null && DateTime.UtcNow >= nextProbeAt)
+                    {
+                        var probeVideo = plan.UseVideoFallback && Gst.HasElement("mfvideosrc");
+                        var probeAudio = plan.UseAudioFallback && Gst.HasElement("wasapi2src");
+                        probe = Task.Run(() => ProbeSources(config, probeVideo, probeAudio));
+                    }
+                    else if (probe is { IsCompleted: true })
+                    {
+                        var (videoOk, audioOk) = probe.Result;
+                        probe = null;
+                        nextProbeAt = DateTime.UtcNow + CurrentProbeInterval();
+                        if (videoOk || audioOk)
+                        {
+                            if (videoOk) _videoFailures = 0;
+                            if (audioOk) _audioFailures = 0;
+                            _recoveries++;
+                            _lastRunWentLive = true; // devices just proved to work: skip the start probe
+                            _restartNow = true;
+                            Log.Information("Real source is back (video {Video}, audio {Audio}); switching from fallback", videoOk, audioOk);
+                            return videoOk ? "ATEM USB je späť, prepínam na skutočný obraz." : "Zvuk je späť, prepínam naň.";
+                        }
+                    }
                 }
             }
 
@@ -307,6 +356,7 @@ internal sealed unsafe class StreamSession : IDisposable
     private void OnLive(PipelinePlan plan, ref int attempt)
     {
         attempt = 0;
+        _lastRunWentLive = true;
         if (!plan.UseVideoFallback) _videoFailures = 0;
         if (!plan.UseAudioFallback) _audioFailures = 0;
         Log.Information("Stream is live (encoder {Encoder})", plan.Encoder.Label);
@@ -335,13 +385,45 @@ internal sealed unsafe class StreamSession : IDisposable
 
         var useVideoFallback = _videoFailures >= VideoFailuresBeforeFallback || !Gst.HasElement("mfvideosrc");
         var useAudioFallback = _audioFailures >= VideoFailuresBeforeFallback || !Gst.HasElement("wasapi2src");
-        if (useVideoFallback && _videoFallbackSince == default) _videoFallbackSince = DateTime.UtcNow;
-        if (!useVideoFallback) _videoFallbackSince = default;
-        if (useAudioFallback && _audioFallbackSince == default) _audioFallbackSince = DateTime.UtcNow;
-        if (!useAudioFallback) _audioFallbackSince = default;
 
         var target = config.YouTube;
         return new PipelinePlan(encoder, aac, useVideoFallback, useAudioFallback, _locationProvider(target));
+    }
+
+    private TimeSpan CurrentProbeInterval()
+        => ProbeInterval * (1 << Math.Min(_recoveries, MaxProbeBackoffSteps));
+
+    private void ProbeSourcesBeforeStart(EngineConfig config)
+    {
+        var probeVideo = _videoFailures < VideoFailuresBeforeFallback && Gst.HasElement("mfvideosrc");
+        var probeAudio = _audioFailures < VideoFailuresBeforeFallback && Gst.HasElement("wasapi2src");
+        if (!probeVideo && !probeAudio) return;
+
+        var (videoOk, audioOk) = ProbeSources(config, probeVideo, probeAudio);
+        if (probeVideo && !videoOk) _videoFailures = VideoFailuresBeforeFallback;
+        if (probeAudio && !audioOk) _audioFailures = VideoFailuresBeforeFallback;
+    }
+
+    /// <summary>Checks video and audio in parallel; a source that is not probed reports false.</summary>
+    private static (bool Video, bool Audio) ProbeSources(EngineConfig config, bool video, bool audio)
+    {
+        var videoTask = video
+            ? Task.Run(() => SourceProbe.Run(PipelineBuilder.BuildVideoProbe(config), SourceProbe.DefaultTimeout))
+            : Task.FromResult<string?>("not probed");
+        var audioTask = audio
+            ? Task.Run(() => SourceProbe.Run(PipelineBuilder.BuildAudioProbe(config), SourceProbe.DefaultTimeout))
+            : Task.FromResult<string?>("not probed");
+        Task.WaitAll(videoTask, audioTask);
+
+        if (video) LogProbe("video", videoTask.Result);
+        if (audio) LogProbe("audio", audioTask.Result);
+        return (video && videoTask.Result is null, audio && audioTask.Result is null);
+    }
+
+    private static void LogProbe(string what, string? failure)
+    {
+        if (failure is null) Log.Information("Probe {What}: OK", what);
+        else Log.Warning("Probe {What} failed: {Reason}", what, failure);
     }
 
     /// <summary>Decides which part failed so the next attempt can route around it.</summary>

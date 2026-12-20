@@ -1,7 +1,8 @@
 # Generates lib\Interop.BMDSwitcherAPI.dll (the .NET wrapper for the ATEM Switchers SDK COM API).
 # Requirements:
 #   - ATEM Software Control installed (it installs and registers BMDSwitcherAPI64.dll)
-#   - TlbImp.exe from the Windows SDK ".NET Framework 4.8 Tools" (installed with Visual Studio)
+#   - Windows PowerShell 5.1 (64-bit, built into Windows). TlbImp.exe from the Windows SDK is used when present,
+#     otherwise the type library is converted with .NET Framework's TypeLibConverter (no Visual Studio needed).
 # Usage (from the repository root):
 #   powershell -ExecutionPolicy Bypass -File tools\gen-atem-interop.ps1 [-ApiDll <path to BMDSwitcherAPI64.dll>]
 
@@ -22,12 +23,55 @@ if (-not $ApiDll -or -not (Test-Path $ApiDll)) {
 
 $tlbimp = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows" -Recurse -Filter "TlbImp.exe" -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -match "x64" } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-if (-not $tlbimp) {
-    throw "TlbImp.exe not found. Install '.NET Framework 4.8 development tools' in the Visual Studio Installer."
-}
 
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
 Write-Host "Using $ApiDll"
-& $tlbimp $ApiDll /out:$out /namespace:BMDSwitcherAPI /machine:X64 /nologo
-if ($LASTEXITCODE -ne 0) { throw "TlbImp failed with exit code $LASTEXITCODE" }
-Write-Host "Generated $out"
+
+if ($tlbimp) {
+    & $tlbimp $ApiDll /out:$out /namespace:BMDSwitcherAPI /machine:X64 /nologo
+    if ($LASTEXITCODE -ne 0) { throw "TlbImp failed with exit code $LASTEXITCODE" }
+    Write-Host "Generated $out (TlbImp)"
+    return
+}
+
+# No Windows SDK: do the same conversion TlbImp does, through .NET Framework.
+if ($PSVersionTable.PSEdition -ne "Desktop") {
+    throw "Run this script with Windows PowerShell (powershell.exe), not PowerShell 7 (pwsh)."
+}
+if (-not [Environment]::Is64BitProcess) {
+    throw "Run this script in 64-bit Windows PowerShell."
+}
+
+Add-Type -TypeDefinition @"
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+public static class AtemTypeLibConverter
+{
+    [DllImport("oleaut32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void LoadTypeLibEx(string file, int regKind, [MarshalAs(UnmanagedType.Interface)] out object typeLib);
+
+    private sealed class Sink : ITypeLibImporterNotifySink
+    {
+        public void ReportEvent(ImporterEventKind kind, int code, string message) { Console.WriteLine(message); }
+        public Assembly ResolveRef(object typeLib) { return null; }
+    }
+
+    public static void Convert(string apiDll, string outPath)
+    {
+        object typeLib;
+        LoadTypeLibEx(apiDll, 2 /* REGKIND_NONE */, out typeLib);
+        var converter = new TypeLibConverter();
+        var builder = converter.ConvertTypeLibToAssembly(typeLib, outPath,
+            TypeLibImporterFlags.ImportAsX64, new Sink(), null, null, "BMDSwitcherAPI", null);
+        builder.Save(Path.GetFileName(outPath));
+    }
+}
+"@
+
+if (Test-Path $out) { Remove-Item $out -Force }
+[AtemTypeLibConverter]::Convert($ApiDll, $out)
+if (-not (Test-Path $out)) { throw "Conversion did not produce $out" }
+Write-Host "Generated $out (TypeLibConverter)"

@@ -64,3 +64,7 @@ recording, audio → 4 person auto-tracking.
 
 - 2026-12-20: MVP v0.1 written. Tested in a cloud container without Windows (engine with test source, crash +
   resume, ATEM simulator, headless UI render). Not yet verified on Windows 11 with real ATEM hardware.
+- 2026-12-20: Verified on Deki's Win11 PC (i7-1280P): build with real ATEM SDK, GStreamer 1.28.9, 20 s recording
+  via QuickSync (slate + silence, no ATEM attached). Real ATEM switching still untested.
+- Engine checks capture devices with separate probe pipelines (SourceProbe): missing devices go straight to
+  slate / silence, and recovery is detected without interrupting the running stream.

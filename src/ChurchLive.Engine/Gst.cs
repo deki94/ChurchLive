@@ -48,13 +48,11 @@ internal static unsafe partial class Gst
 
         if (OperatingSystem.IsWindows())
         {
-            var root = Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64")
-                       ?? Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_X86_64");
-            if (string.IsNullOrEmpty(root))
+            var root = FindWindowsRoot();
+            if (root is null)
             {
                 throw new InvalidOperationException(
-                    "GStreamer runtime not found. Install the MSVC x86_64 runtime from gstreamer.freedesktop.org " +
-                    "(the installer sets GSTREAMER_1_0_ROOT_MSVC_X86_64).");
+                    "GStreamer runtime not found. Install the MSVC x86_64 runtime from gstreamer.freedesktop.org.");
             }
 
             var bin = Path.Combine(root, "bin");
@@ -71,6 +69,26 @@ internal static unsafe partial class Gst
 
         gst_init(IntPtr.Zero, IntPtr.Zero);
         _initialized = true;
+    }
+
+    /// <summary>
+    /// The GStreamer installer sets GSTREAMER_1_0_ROOT_MSVC_X86_64, but a process started before the next
+    /// sign-in does not see it yet, so the default install folders are checked as well.
+    /// </summary>
+    private static string? FindWindowsRoot()
+    {
+        string?[] candidates =
+        [
+            Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64"),
+            Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", EnvironmentVariableTarget.Machine),
+            Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", EnvironmentVariableTarget.User),
+            Environment.GetEnvironmentVariable("GSTREAMER_1_0_ROOT_X86_64"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "gstreamer", "1.0", "msvc_x86_64"),
+            @"C:\gstreamer\1.0\msvc_x86_64",
+        ];
+
+        return candidates.FirstOrDefault(c =>
+            !string.IsNullOrWhiteSpace(c) && File.Exists(Path.Combine(c, "bin", "gstreamer-1.0-0.dll")));
     }
 
     private static IntPtr ResolveUnix(string name, Assembly assembly, DllImportSearchPath? path)
