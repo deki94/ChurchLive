@@ -1,20 +1,34 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Cross-platform UI (Avalonia). Today the target is Windows 11 (net10.0-windows, with real ATEM SDK support);
+    the plain net10.0 target is the starting point for a future macOS build.
+  -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFrameworks>net10.0-windows;net10.0</TargetFrameworks>
     <AssemblyName>ChurchLive</AssemblyName>
     <RootNamespace>ChurchLive.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChurchLive.Shared\ChurchLive.Shared.csproj" />
     <ProjectReference Include="..\ChurchLive.Core\ChurchLive.Core.csproj" />
-    <ProjectReference Include="..\ChurchLive.Atem\ChurchLive.Atem.csproj" />
-    <!-- The engine runs as its own process; referencing it copies ChurchLive.Engine.exe next to the app. -->
+    <!-- The engine runs as its own process; referencing it copies the engine executable next to the app. -->
     <ProjectReference Include="..\ChurchLive.Engine\ChurchLive.Engine.csproj" />
+  </ItemGroup>
+  <!-- ATEM SDK (COM) exists only on Windows; macOS will get its own implementation later. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <ProjectReference Include="..\ChurchLive.Atem\ChurchLive.Atem.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 </Project>

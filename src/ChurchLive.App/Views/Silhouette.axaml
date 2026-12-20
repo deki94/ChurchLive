@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ChurchLive.App.Views.Silhouette">
+    <!-- Placeholder for live video until Phase 2 (multiview previews). -->
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="100" Height="100">
+            <Ellipse Canvas.Left="35" Canvas.Top="14" Width="30" Height="30" Fill="{StaticResource SilhouetteBrush}" />
+            <Path Fill="{StaticResource SilhouetteBrush}" Data="M22,100 L22,70 Q22,50 50,50 Q78,50 78,70 L78,100 Z" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

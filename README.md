@@ -17,14 +17,33 @@ Návrh architektúry: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
   - Chýba ATEM USB obraz: stream beží ďalej s náhradným obrazom „Prenos bude pokračovať o chvíľu“, každú minútu skúsi ATEM znova.
   - Chýba zvukové zariadenie: stream beží s tichom, každú minútu skúsi zvuk znova.
   - Odpojený ATEM (sieť): UI ukáže červený stav a každé 2 s sa pripája znova; stream to neovplyvní.
-- Vzhľad podľa návrhu z Gemini (`design/ui-reference-gemini.png`). Panely PTZ, ChurchSlide a Zvuk sú zatiaľ len
-  na svojom mieste a ožijú vo fázach 2–4.
+- Vzhľad podľa návrhu z Gemini (`design/ui-reference-gemini.png`, výsledok: `design/churchlive-ui-avalonia.png`).
+  Panely PTZ, ChurchSlide a Zvuk sú zatiaľ len na svojom mieste a ožijú vo fázach 2–4.
 
-## Čo treba nainštalovať (Windows 10/11, 64-bit)
+## Platformy
+
+Cieľ je **Windows 11**. UI je v [Avalonia](https://avaloniaui.net/) (MIT), takže rovnaký kód pôjde neskôr aj na macOS;
+video engine (GStreamer) je tiež multiplatformový. Pre Mac bude treba doplniť ATEM SDK pre macOS,
+ukladanie kľúča do Keychain a zdroje videa/zvuku pre macOS. iPad/iOS bude samostatné diaľkové ovládanie cez sieť.
+
+## Inštalácia na testovanie (bez buildu)
+
+Každá zmena na GitHube automaticky vytvorí inštalátor:
+https://github.com/deki94/ChurchLive/releases/latest → stiahni `ChurchLive-Setup-….exe` a spusti.
+
+1. Nainštaluj **GStreamer 1.28** (MSVC 64-bit, „Complete“) z https://gstreamer.freedesktop.org/download/
+   (inštalátor ChurchLive ťa naň upozorní, ak chýba).
+2. Nainštaluj **ATEM Software Control**.
+3. Spusti ChurchLive. Inštalátor z GitHubu zatiaľ ovláda ATEM len cez **simulátor** (ATEM SDK sa na GitHub
+   build serveri nedá nainštalovať); s reálnym ATEM ho spustíš buildom podľa návodu nižšie.
+
+Konfigurácia, logy a stav sú v `C:\ProgramData\ChurchLive`.
+
+## Čo treba nainštalovať na vývoj (Windows 11, 64-bit)
 
 | Čo | Prečo | Odkiaľ |
 | --- | --- | --- |
-| .NET 10 SDK (alebo Visual Studio 2026 s „.NET desktop development") | build a beh appky | https://dotnet.microsoft.com/download |
+| .NET 10 SDK (alebo Visual Studio 2026 / JetBrains Rider) | build a beh appky | https://dotnet.microsoft.com/download |
 | GStreamer 1.28, **MSVC 64-bit runtime**, inštalácia **Complete** | video engine | https://gstreamer.freedesktop.org/download/ |
 | ATEM Software Control (najnovší) | ovládač a COM knižnica ATEM SDK | https://www.blackmagicdesign.com/support |
 | „.NET Framework 4.8 development tools“ (komponent vo Visual Studio Installer) | TlbImp.exe na vygenerovanie ATEM interop knižnice | Visual Studio Installer |
@@ -44,6 +63,8 @@ dotnet build ChurchLive.slnx -c Release
 # 3) spustenie
 src\ChurchLive.App\bin\Release\net10.0-windows\ChurchLive.exe
 ```
+
+Alebo na spustenie priamo zo zdrojákov: `dotnet run --project src\ChurchLive.App -f net10.0-windows`.
 
 Ak `gen-atem-interop.ps1` nenájde `BMDSwitcherAPI64.dll`, zadaj cestu ručne:
 `tools\gen-atem-interop.ps1 -ApiDll "C:\...\BMDSwitcherAPI64.dll"`.
@@ -92,24 +113,25 @@ Tlačidlá nikdy nedostanú fokus klávesnice, takže medzerník nikdy „nestla
 
 | Projekt | Úloha |
 | --- | --- |
-| `ChurchLive.App` | WPF UI (proces `ChurchLive.exe`), spúšťa a stráži engine |
+| `ChurchLive.App` | UI v Avalonia (proces `ChurchLive.exe`), spúšťa a stráži engine |
 | `ChurchLive.Engine` | samostatný proces so streamom (GStreamer cez tenkú P/Invoke vrstvu) |
 | `ChurchLive.Core` | služba ATEM s reconnectom, simulátor ATEM, supervisor enginu |
-| `ChurchLive.Atem` | implementácia ATEM cez Blackmagic SDK (COM na vlastnom STA vlákne) |
+| `ChurchLive.Atem` | implementácia ATEM cez Blackmagic SDK pre Windows (COM na vlastnom STA vlákne) |
 | `ChurchLive.Shared` | konfigurácia, IPC (named pipe, JSON riadky), logovanie, šifrovanie kľúčov |
 
 ## Čo ešte nebolo overené na Windows
 
-Kód bol zostavený a otestovaný na Linuxe: engine (náhradný obraz → OpenH264 → FLV), pád a obnova enginu
-so samočinným pokračovaním streamu, ovládanie simulátora ATEM. Na Windows treba pri prvom spustení overiť:
+Kód bol zostavený a otestovaný v cloudovom prostredí bez Windows: engine (náhradný obraz → OpenH264 → FLV),
+pád a obnova enginu so samočinným pokračovaním streamu, ovládanie simulátora ATEM a vykreslenie okna
+(`design/churchlive-ui-avalonia.png`). Na Windows 11 treba pri prvom spustení overiť:
 
 - ATEM SDK: názvy metód v interop knižnici (`GetProgramInput`, `PerformAutoTransition`…) podľa verzie SDK 11.0.2;
 - názvy vlastností Windows enkodérov (`qsvh264enc`, `nvd3d11h264enc`, `amfh264enc`, `mfh264enc`) – ak niektorý
   zlyhá, engine ho sám preskočí a skúsi ďalší; v logu uvidíš prečo;
-- vzhľad okna (XAML sa skompiloval, ale nemohol som ho vidieť vykreslený).
+- správanie okna na Windows (DPI, maximalizácia, klávesové skratky).
 
 ## Licencie
 
 GStreamer (LGPL-2.1, dynamicky linkovaný, nepoužívame GPL pluginy ako x264), OpenH264 (BSD),
-ATEM Switchers SDK (licencia Blackmagic, vyžaduje ATEM Software Control), CommunityToolkit.Mvvm a Serilog (MIT / Apache 2.0).
+ATEM Switchers SDK (licencia Blackmagic, vyžaduje ATEM Software Control), Avalonia, CommunityToolkit.Mvvm a Serilog (MIT / Apache 2.0).
 Podrobnosti v návrhu architektúry, sekcia Licencie.

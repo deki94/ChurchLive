@@ -1,0 +1,221 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Palette (dark booth). Red = program/live only, green = preview/OK only, amber = warning. -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="BgBrush" Color="#15171B" />
+            <SolidColorBrush x:Key="PanelBrush" Color="#1B1E23" />
+            <SolidColorBrush x:Key="PanelBorderBrush" Color="#2C3139" />
+            <SolidColorBrush x:Key="MonitorBrush" Color="#111317" />
+            <SolidColorBrush x:Key="SilhouetteBrush" Color="#555D69" />
+            <SolidColorBrush x:Key="ButtonBrush" Color="#23272E" />
+            <SolidColorBrush x:Key="ButtonHoverBrush" Color="#2B3038" />
+            <SolidColorBrush x:Key="ButtonPressedBrush" Color="#323844" />
+            <SolidColorBrush x:Key="TileFooterBrush" Color="#22262D" />
+            <SolidColorBrush x:Key="TextBrush" Color="#E6E8EB" />
+            <SolidColorBrush x:Key="MutedBrush" Color="#8B929C" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6" />
+            <SolidColorBrush x:Key="AccentDimBrush" Color="#1E3A66" />
+            <SolidColorBrush x:Key="GreenBrush" Color="#22C55E" />
+            <SolidColorBrush x:Key="RedBrush" Color="#EF4444" />
+            <SolidColorBrush x:Key="RedDimBrush" Color="#3A1A1D" />
+            <SolidColorBrush x:Key="RedBorderBrush" Color="#7F2A2F" />
+            <SolidColorBrush x:Key="AmberBrush" Color="#F59E0B" />
+            <SolidColorBrush x:Key="OffBrush" Color="#5B626C" />
+            <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- ============================================================ text -->
+    <Style Selector="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.header">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- ============================================================ containers -->
+    <Style Selector="Border.panel">
+        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+    <Style Selector="Border.chip">
+        <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Border.monitor">
+        <Setter Property="Background" Value="{StaticResource MonitorBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.monitor.preview">
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Border.monitor.onAir">
+        <Setter Property="BorderBrush" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="Ellipse.dot">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="Height" Value="7" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- ============================================================ buttons
+         Buttons never take keyboard focus: Space/Enter are global shortcuts (cut/mix) and must not
+         "click" whatever button was pressed last (e.g. Stop stream). -->
+    <Style Selector="Button.flat">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource ButtonHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+    </Style>
+    <Style Selector="Button.flat:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource ButtonPressedBrush}" />
+    </Style>
+    <Style Selector="Button.flat:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <Style Selector="Button.mix">
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.mix:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.mix.busy /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentDimBrush}" />
+    </Style>
+    <Style Selector="Button.go">
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Button.go:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{StaticResource RedDimBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource RedBorderBrush}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#4A2024" />
+        <Setter Property="BorderBrush" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="Button.option">
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+    <Style Selector="Button.option.active">
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.option.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.link">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#7FB0FF" />
+    </Style>
+
+    <!-- ============================================================ camera tiles -->
+    <Style Selector="Button.tile">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.tile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tile:pressed">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Border.tileFrame">
+        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.tile:pointerover Border.tileFrame">
+        <Setter Property="BorderBrush" Value="#475060" />
+    </Style>
+    <Style Selector="Border.tally">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Ellipse.tallyDot">
+        <Setter Property="Fill" Value="Transparent" />
+    </Style>
+    <!-- Preview first, program last so program wins when both apply. -->
+    <Style Selector="Border.tileFrame.preview, Button.tile:pointerover Border.tileFrame.preview">
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Border.tally.preview">
+        <Setter Property="Background" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Ellipse.tallyDot.preview">
+        <Setter Property="Fill" Value="{StaticResource GreenBrush}" />
+    </Style>
+    <Style Selector="Border.tileFrame.program, Button.tile:pointerover Border.tileFrame.program">
+        <Setter Property="BorderBrush" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="Border.tally.program">
+        <Setter Property="Background" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="Ellipse.tallyDot.program">
+        <Setter Property="Fill" Value="{StaticResource RedBrush}" />
+    </Style>
+
+    <!-- ============================================================ dialogs -->
+    <Style Selector="TextBox.field">
+        <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Margin" Value="0,4,0,10" />
+    </Style>
+</Styles>

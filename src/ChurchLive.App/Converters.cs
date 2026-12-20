@@ -1,7 +1,6 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
 using ChurchLive.App.ViewModels;
 
 namespace ChurchLive.App;
@@ -9,31 +8,21 @@ namespace ChurchLive.App;
 /// <summary>Maps <see cref="Health"/> to the status dot colours (green / amber / red / grey).</summary>
 public sealed class HealthToBrushConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    public static readonly HealthToBrushConverter Instance = new();
+
+    private static readonly IBrush Ok = new SolidColorBrush(Color.Parse("#22C55E"));
+    private static readonly IBrush Warning = new SolidColorBrush(Color.Parse("#F59E0B"));
+    private static readonly IBrush Error = new SolidColorBrush(Color.Parse("#EF4444"));
+    private static readonly IBrush Off = new SolidColorBrush(Color.Parse("#5B626C"));
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        Health.Ok => Application.Current.Resources["GreenBrush"],
-        Health.Warning => Application.Current.Resources["AmberBrush"],
-        Health.Error => Application.Current.Resources["RedBrush"],
-        _ => Application.Current.Resources["OffBrush"],
+        Health.Ok => Ok,
+        Health.Warning => Warning,
+        Health.Error => Error,
+        _ => Off,
     };
 
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
-}
-
-/// <summary>True when both bound values are equal (used to highlight the active transition duration).</summary>
-public sealed class EqualityMultiConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-        => values.Length == 2 && Equals(values[0], values[1]);
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
-}
-
-public sealed class SecondsLabelConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is double d ? d.ToString("0.0", CultureInfo.InvariantCulture) + "s" : "";
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }

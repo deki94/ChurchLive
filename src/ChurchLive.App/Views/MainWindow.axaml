@@ -1,0 +1,311 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ChurchLive.App.ViewModels"
+        xmlns:views="using:ChurchLive.App.Views"
+        xmlns:app="using:ChurchLive.App"
+        x:Class="ChurchLive.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="ChurchLive" Width="1600" Height="900" MinWidth="1280" MinHeight="720"
+        WindowState="Maximized" Background="{StaticResource BgBrush}" FontSize="12">
+
+    <!-- Keyboard: 1-4 select a camera, Space = cut, Enter = mix (AUTO). -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="D1" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="1" />
+        <KeyBinding Gesture="D2" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="2" />
+        <KeyBinding Gesture="D3" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="3" />
+        <KeyBinding Gesture="D4" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="4" />
+        <KeyBinding Gesture="NumPad1" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="1" />
+        <KeyBinding Gesture="NumPad2" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="2" />
+        <KeyBinding Gesture="NumPad3" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="3" />
+        <KeyBinding Gesture="NumPad4" Command="{Binding SelectCameraByNumberCommand}" CommandParameter="4" />
+        <KeyBinding Gesture="Space" Command="{Binding CutCommand}" />
+        <KeyBinding Gesture="Enter" Command="{Binding AutoCommand}" />
+    </Window.KeyBindings>
+
+    <Grid Margin="10" RowDefinitions="Auto,*,125,250">
+
+        <!-- ============================================================ TOP BAR -->
+        <Border Grid.Row="0" Classes="panel" Padding="8,6" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="20" Height="20" CornerRadius="3" Background="{StaticResource AccentBrush}" Margin="0,0,6,0">
+                        <TextBlock Text="+" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+                    </Border>
+                    <TextBlock Text="ChurchLive" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
+
+                    <Border Classes="chip" ToolTip.Tip="{Binding AtemTooltip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{Binding AtemHealth, Converter={x:Static app:HealthToBrushConverter.Instance}}" />
+                            <TextBlock Text="{Binding AtemLabel}" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="chip" ToolTip.Tip="PTZ ovládanie príde vo Fáze 2">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="PTZ:" Classes="muted" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="1" Margin="0,0,8,0" />
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="2" Margin="0,0,8,0" />
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" Margin="0,0,3,0" /><TextBlock Text="3" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="chip" ToolTip.Tip="Prepojenie s ChurchSlide príde vo Fáze 3">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" />
+                            <TextBlock Text="ChurchSlide" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Destination chips, centred. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Classes="chip">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{Binding YouTubeHealth, Converter={x:Static app:HealthToBrushConverter.Instance}}" />
+                            <TextBlock Text="YT" FontWeight="Bold" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding YouTubeBitrate}" Classes="mono" Foreground="{StaticResource GreenBrush}" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding YouTubeStatus}" Classes="mono" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="chip" Opacity="0.5" ToolTip.Tip="Facebook príde vo Fáze 3">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" />
+                            <TextBlock Text="FB" FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="chip" Opacity="0.5" ToolTip.Tip="Záznam príde vo Fáze 3">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" />
+                            <TextBlock Text="REC" FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Clock}" Classes="mono" Foreground="{StaticResource TextBrush}" Margin="0,0,10,0" />
+                    <Border BorderBrush="{StaticResource RedBrush}" BorderThickness="1" CornerRadius="4" Padding="10,3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource RedBrush}" IsVisible="{Binding IsOnAir}" />
+                            <TextBlock Text="{Binding LiveDuration}" Classes="mono" Foreground="{StaticResource TextBrush}" FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+                    <Button Classes="flat" Padding="7,2" ToolTip.Tip="Kľúče streamu" Command="{Binding EditStreamKeysCommand}">
+                        <TextBlock Text="⚙" FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================ PREVIEW / PROGRAM -->
+        <Grid Grid.Row="1" Margin="0,0,0,8" ColumnDefinitions="*,10,*">
+            <Border Grid.Column="0" Classes="panel" Padding="6">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,6">
+                        <TextBlock DockPanel.Dock="Right" Text="1080p30" Classes="mono" />
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource GreenBrush}" />
+                            <TextBlock Text="NÁHĽAD" FontWeight="Bold" Foreground="{StaticResource GreenBrush}" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding PreviewTitle}" Classes="mono" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Classes="monitor preview">
+                        <Grid>
+                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom" />
+                            <TextBlock Text="Živý obraz kamier príde vo Fáze 2 (multiview)" Classes="muted"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" />
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Classes="panel" Padding="6">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,6">
+                        <Border DockPanel.Dock="Right" Background="{StaticResource RedDimBrush}" BorderBrush="{StaticResource RedBrush}" BorderThickness="1"
+                                CornerRadius="3" Padding="6,1" IsVisible="{Binding IsOnAir}">
+                            <TextBlock Text="NAŽIVO" FontWeight="Bold" FontSize="10" Foreground="{StaticResource RedBrush}" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Classes="dot" Fill="{StaticResource RedBrush}" />
+                            <TextBlock Text="PROGRAM" FontWeight="Bold" Foreground="{StaticResource RedBrush}" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding ProgramTitle}" Classes="mono" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Classes="monitor" Classes.onAir="{Binding IsOnAir}">
+                        <Grid>
+                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom" />
+                            <TextBlock Text="Náhľad programu príde vo Fáze 2" Classes="muted"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" />
+                            <TextBlock Text="{Binding EngineInfo}" Classes="mono" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12" />
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================ CAMERAS + TRANSITIONS -->
+        <Grid Grid.Row="2" Margin="0,0,0,8" ColumnDefinitions="2*,10,*">
+            <ItemsControl Grid.Column="0" ItemsSource="{Binding Cameras}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CameraTileViewModel">
+                        <Button Classes="tile" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding ShortcutHint}">
+                            <Border Classes="tileFrame" Classes.preview="{Binding IsPreview}" Classes.program="{Binding IsProgram}">
+                                <Grid RowDefinitions="3,*,Auto">
+                                    <Border Grid.Row="0" Classes="tally" Classes.preview="{Binding IsPreview}" Classes.program="{Binding IsProgram}" />
+                                    <Grid Grid.Row="1" Background="{StaticResource MonitorBrush}">
+                                        <views:Silhouette Margin="0,10,0,0" />
+                                        <Border Background="#E6000000" CornerRadius="2" Padding="5,1" Margin="6"
+                                                HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="11" />
+                                        </Border>
+                                    </Grid>
+                                    <DockPanel Grid.Row="2" Background="{StaticResource TileFooterBrush}">
+                                        <Ellipse DockPanel.Dock="Right" Classes="tallyDot" Classes.preview="{Binding IsPreview}" Classes.program="{Binding IsProgram}"
+                                                 Width="7" Height="7" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                        <StackPanel Margin="8,4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="10" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Grid.Column="2" Classes="panel" Padding="8">
+                <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,8,*">
+                    <Button Grid.Column="0" Classes="flat" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Command="{Binding CutCommand}" ToolTip.Tip="Medzerník">
+                        <StackPanel>
+                            <TextBlock Text="STRIH" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="SPACE" Classes="mono" FontSize="9" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="flat mix" Classes.busy="{Binding InTransition}"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Command="{Binding AutoCommand}" ToolTip.Tip="Enter">
+                        <StackPanel>
+                            <TextBlock Text="PRECHOD" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding TransitionLabel}" Classes="mono" Foreground="{StaticResource AccentBrush}"
+                                       FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" ToolTip.Tip="Klik na kameru ju hneď prepne do programu">
+                            <ToggleSwitch IsChecked="{Binding DirectCut}" Focusable="False" OnContent="" OffContent="" MinWidth="0" Margin="0,-6,0,-6" />
+                            <TextBlock Text="Priamy strih" Classes="muted" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Čas:" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ItemsControl ItemsSource="{Binding TransitionOptions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TransitionOptionViewModel">
+                                        <Button Classes="flat option" Classes.active="{Binding IsActive}" Command="{Binding SelectCommand}">
+                                            <TextBlock Text="{Binding Label}" FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                                       Foreground="{Binding $parent[Button].Foreground}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================ BOTTOM PANELS -->
+        <Grid Grid.Row="3" ColumnDefinitions="2*,8,*,8,*,8,1.4*">
+            <!-- PTZ (Phase 2 / 4) -->
+            <Border Grid.Column="0" Classes="panel">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="PTZ OVLÁDANIE" Classes="header" Margin="0,0,0,8" />
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.6">
+                        <TextBlock Text="Joystick, zoom, predvoľby a sledovanie osoby" HorizontalAlignment="Center" />
+                        <TextBlock Text="Fáza 2 (predvoľby) a Fáza 4 (sledovanie osoby)" Classes="muted" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ChurchSlide (Phase 3) -->
+            <Border Grid.Column="2" Classes="panel">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="CHURCHSLIDE" Classes="header" Margin="0,0,0,8" />
+                    <StackPanel IsEnabled="False" Opacity="0.5">
+                        <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,12" Margin="0,0,0,6">
+                            <TextBlock Text="Texty piesní" FontWeight="SemiBold" />
+                        </Button>
+                        <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,12">
+                            <TextBlock Text="Celé slajdy" FontWeight="SemiBold" />
+                        </Button>
+                        <TextBlock Text="Fáza 3" Classes="muted" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Audio (Phase 3) -->
+            <Border Grid.Column="4" Classes="panel">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="ZVUK" Classes="header" Margin="0,0,0,8" />
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.6">
+                        <TextBlock Text="Zdroj: ATEM USB Audio (predvolené)" HorizontalAlignment="Center" />
+                        <TextBlock Text="VU meter a oneskorenie zvuku vo Fáze 3" Classes="muted" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Stream + recording -->
+            <Border Grid.Column="6" Classes="panel">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Classes="link" Content="Kľúče streamu" Command="{Binding EditStreamKeysCommand}" />
+                        <TextBlock Text="VYSIELANIE A ZÁZNAM" Classes="header" />
+                    </DockPanel>
+
+                    <Button DockPanel.Dock="Bottom" Classes="flat danger" HorizontalAlignment="Stretch" Padding="10,9" Margin="0,8,0,0"
+                            Command="{Binding StopStreamCommand}">
+                        <TextBlock Text="Zastaviť stream" Foreground="{StaticResource RedBrush}" FontWeight="SemiBold" />
+                    </Button>
+
+                    <StackPanel>
+                        <Button Classes="flat go" HorizontalAlignment="Stretch" Padding="10,9" Command="{Binding StartStreamCommand}">
+                            <TextBlock Text="Spustiť všetko" FontWeight="SemiBold" />
+                        </Button>
+
+                        <Border Classes="chip" Margin="0,8,0,0" Padding="8,6">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding YouTubeBitrate}" Classes="mono" Foreground="{StaticResource GreenBrush}" />
+                                <Ellipse Classes="dot" Fill="{Binding YouTubeHealth, Converter={x:Static app:HealthToBrushConverter.Instance}}" />
+                                <TextBlock Text="YouTube" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding YouTubeStatus}" Classes="muted" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="chip" Margin="0,4,0,0" Padding="8,6" Opacity="0.5">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="Fáza 3" Classes="muted" />
+                                <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" />
+                                <TextBlock Text="Facebook" FontWeight="SemiBold" />
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="chip" Margin="0,4,0,0" Padding="8,6" Opacity="0.5">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="Fáza 3" Classes="muted" />
+                                <Ellipse Classes="dot" Fill="{StaticResource OffBrush}" />
+                                <TextBlock Text="Záznam" FontWeight="SemiBold" />
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="{Binding StreamMessage}" Foreground="{StaticResource AmberBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

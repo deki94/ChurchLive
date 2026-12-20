@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using System.Windows;
+using Avalonia.Threading;
 using ChurchLive.Core.Atem;
 using ChurchLive.Core.Engine;
 using ChurchLive.Shared;
@@ -32,13 +32,18 @@ public sealed partial class MainViewModel : ObservableObject
         var n = 1;
         foreach (var cam in config.Cameras.Take(4))
         {
-            Cameras.Add(new CameraTileViewModel(n++, cam.AtemInputId, cam.Name));
+            Cameras.Add(new CameraTileViewModel(n++, cam.AtemInputId, cam.Name, SelectCamera));
+        }
+
+        foreach (var seconds in new[] { 0.5, 1.0, 1.5, 2.0 })
+        {
+            TransitionOptions.Add(new TransitionOptionViewModel(seconds, s => TransitionSeconds = s) { IsActive = seconds == TransitionSeconds });
         }
 
         _atem.Changed += ScheduleRefresh;
         _engine.Changed += ScheduleRefresh;
 
-        var clock = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         clock.Tick += (_, _) => UpdateClock();
         clock.Start();
         UpdateClock();
@@ -49,7 +54,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool AtemSimulated { get; }
 
-    public IReadOnlyList<double> TransitionDurations { get; } = [0.5, 1.0, 1.5, 2.0];
+    public ObservableCollection<TransitionOptionViewModel> TransitionOptions { get; } = [];
+
+    /// <summary>Shows the stream key dialog; set by the view. Returns true when the user saved.</summary>
+    public Func<ChurchLiveConfig, Task<bool>>? ShowStreamKeysDialog { get; set; }
 
     // ---------------------------------------------------------------- top bar
 
@@ -76,6 +84,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnTransitionSecondsChanged(double value)
     {
         OnPropertyChanged(nameof(TransitionLabel));
+        foreach (var option in TransitionOptions) option.IsActive = option.Seconds == value;
         _ = _atem.SetMixRateAsync((int)Math.Round(value * _config.Engine.Framerate));
     }
 
@@ -91,7 +100,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---------------------------------------------------------------- commands
 
-    [RelayCommand]
     private Task SelectCamera(CameraTileViewModel? cam)
     {
         if (cam is null) return Task.CompletedTask;
@@ -112,9 +120,6 @@ public sealed partial class MainViewModel : ObservableObject
     private Task Auto() => _atem.AutoAsync();
 
     [RelayCommand]
-    private void SetTransition(double seconds) => TransitionSeconds = seconds;
-
-    [RelayCommand]
     private Task StartStream()
     {
         if (!_config.Engine.YouTube.HasKey)
@@ -130,10 +135,10 @@ public sealed partial class MainViewModel : ObservableObject
     private Task StopStream() => _engine.StopStreamAsync();
 
     [RelayCommand]
-    private void EditStreamKeys()
+    private async Task EditStreamKeys()
     {
-        var dialog = new Views.StreamKeysWindow(_config) { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() == true)
+        if (ShowStreamKeysDialog is null) return;
+        if (await ShowStreamKeysDialog(_config))
         {
             ConfigStore.Save(_config);
             HasStreamKey = _config.Engine.YouTube.HasKey;
@@ -147,7 +152,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void ScheduleRefresh()
     {
         if (Interlocked.Exchange(ref _refreshPending, 1) == 1) return;
-        Application.Current?.Dispatcher.BeginInvoke(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             Interlocked.Exchange(ref _refreshPending, 0);
             Refresh();
