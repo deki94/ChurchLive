@@ -13,7 +13,7 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm)
             {
-                vm.ShowStreamKeysDialog = config => new StreamKeysWindow(config).ShowDialog<bool>(this);
+                vm.ShowSettingsDialog = settings => new SettingsWindow { DataContext = settings }.ShowDialog<bool>(this);
             }
         };
     }

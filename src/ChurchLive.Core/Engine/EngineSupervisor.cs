@@ -38,6 +38,15 @@ public sealed class EngineSupervisor : IAsyncDisposable
 
     public Task StopStreamAsync() => SendAsync(new IpcMessage { Type = IpcMessage.StreamStop });
 
+    /// <summary>Asks the engine to probe capture devices; the answer arrives in <see cref="DevicesChanged"/>.</summary>
+    public Task RequestDevicesAsync() => SendAsync(new IpcMessage { Type = IpcMessage.DevicesList });
+
+    public IReadOnlyList<CaptureDevice> VideoDevices { get; private set; } = [];
+    public IReadOnlyList<CaptureDevice> AudioDevices { get; private set; } = [];
+
+    /// <summary>Raised when a device list arrives. May fire on any thread.</summary>
+    public event Action? DevicesChanged;
+
     private async Task SendAsync(IpcMessage msg)
     {
         var channel = _channel;
@@ -131,6 +140,14 @@ public sealed class EngineSupervisor : IAsyncDisposable
             {
                 var msg = await channel.ReadAsync(linked.Token).ConfigureAwait(false);
                 if (msg is null) break; // engine closed the pipe (crash or exit)
+                if (msg.Type == IpcMessage.Devices)
+                {
+                    VideoDevices = msg.VideoDevices ?? [];
+                    AudioDevices = msg.AudioDevices ?? [];
+                    DevicesChanged?.Invoke();
+                    continue;
+                }
+
                 if (msg.Type != IpcMessage.Status) continue;
                 _lastHeartbeat = DateTime.UtcNow;
                 Status = msg;

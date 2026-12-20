@@ -38,6 +38,8 @@ internal static unsafe partial class Gst
 
     private static bool _initialized;
 
+    public static bool IsInitialized => _initialized;
+
     /// <summary>The GStreamer installation in use (Windows), for the log.</summary>
     public static string? RootPath { get; private set; }
 
@@ -217,6 +219,58 @@ internal static unsafe partial class Gst
 
     public static ulong GetBufferSize(IntPtr buffer) => (ulong)gst_buffer_get_size(buffer);
 
+    /// <summary>One capture device as GStreamer's device monitor reports it.</summary>
+    public sealed record Device(string Name, string? Id, string? Api);
+
+    /// <summary>
+    /// Lists devices of one class ("Video/Source" or "Audio/Source"). Probes the hardware, so it can take a second;
+    /// never call it on a streaming thread.
+    /// </summary>
+    public static List<Device> ListDevices(string deviceClass)
+    {
+        var result = new List<Device>();
+        var monitor = gst_device_monitor_new();
+        if (monitor == IntPtr.Zero) return result;
+        try
+        {
+            gst_device_monitor_add_filter(monitor, deviceClass, IntPtr.Zero);
+            var list = gst_device_monitor_get_devices(monitor);
+            for (var node = list; node != IntPtr.Zero; node = Marshal.ReadIntPtr(node, IntPtr.Size))
+            {
+                var device = Marshal.ReadIntPtr(node);
+                try
+                {
+                    var namePtr = gst_device_get_display_name(device);
+                    var name = namePtr == IntPtr.Zero ? "" : Marshal.PtrToStringUTF8(namePtr) ?? "";
+                    if (namePtr != IntPtr.Zero) g_free(namePtr);
+
+                    string? id = null, api = null;
+                    var props = gst_device_get_properties(device);
+                    if (props != IntPtr.Zero)
+                    {
+                        id = Marshal.PtrToStringUTF8(gst_structure_get_string(props, "device.id"));
+                        api = Marshal.PtrToStringUTF8(gst_structure_get_string(props, "device.api"));
+                        gst_structure_free(props);
+                    }
+
+                    result.Add(new Device(name, id, api));
+                }
+                finally
+                {
+                    gst_object_unref(device);
+                }
+            }
+
+            if (list != IntPtr.Zero) g_list_free(list);
+        }
+        finally
+        {
+            gst_object_unref(monitor);
+        }
+
+        return result;
+    }
+
     private static string ReadGError(IntPtr error)
         => Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(error, GErrorMessageOffset)) ?? "unknown GStreamer error";
 
@@ -237,6 +291,14 @@ internal static unsafe partial class Gst
     [LibraryImport(GstLib)] private static partial void gst_message_parse_warning(IntPtr message, out IntPtr error, out IntPtr debug);
     [LibraryImport(GstLib)] private static partial void gst_message_parse_state_changed(IntPtr message, out State oldState, out State newState, out State pending);
     [LibraryImport(GstLib)] private static partial nuint gst_buffer_get_size(IntPtr buffer);
+    [LibraryImport(GstLib)] private static partial IntPtr gst_device_monitor_new();
+    [LibraryImport(GstLib, StringMarshalling = StringMarshalling.Utf8)] private static partial uint gst_device_monitor_add_filter(IntPtr monitor, string classes, IntPtr caps);
+    [LibraryImport(GstLib)] private static partial IntPtr gst_device_monitor_get_devices(IntPtr monitor);
+    [LibraryImport(GstLib)] private static partial IntPtr gst_device_get_display_name(IntPtr device);
+    [LibraryImport(GstLib)] private static partial IntPtr gst_device_get_properties(IntPtr device);
+    [LibraryImport(GstLib, StringMarshalling = StringMarshalling.Utf8)] private static partial IntPtr gst_structure_get_string(IntPtr structure, string field);
+    [LibraryImport(GstLib)] private static partial void gst_structure_free(IntPtr structure);
+    [LibraryImport(GLib)] private static partial void g_list_free(IntPtr list);
     [LibraryImport(GLib)] private static partial void g_free(IntPtr mem);
     [LibraryImport(GLib)] private static partial void g_error_free(IntPtr error);
     // Returns gulong (32-bit on Windows, 64-bit on Linux); the handler id is not used, so the width does not matter.

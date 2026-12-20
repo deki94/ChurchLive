@@ -6,6 +6,19 @@ using Serilog;
 // Usage: ChurchLive.Engine [--output <rtmp(s)://... | file:C:/path/test.flv>] [--start]
 //   --output  overrides the destination (handy for a local test recording without a stream key)
 //   --start   starts streaming immediately (without waiting for the UI)
+// ChurchLive.Engine --list-devices   prints the capture devices (names/ids to use in the config) and exits
+
+if (args.Contains("--list-devices"))
+{
+    Gst.Init();
+    foreach (var cls in new[] { "Video/Source", "Audio/Source" })
+    {
+        Console.WriteLine(cls);
+        foreach (var d in Gst.ListDevices(cls)) Console.WriteLine($"  {d.Name}  [api={d.Api}] id={d.Id}");
+    }
+
+    return 0;
+}
 
 Logging.Init("Engine");
 Log.Information("ChurchLive.Engine {Version} starting", typeof(StreamSession).Assembly.GetName().Version);

@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ChurchLive.App.ViewModels"
+        x:Class="ChurchLive.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings" Width="720" Height="760" MinHeight="500"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource BgBrush}" FontSize="12">
+    <DockPanel Margin="16">
+        <!-- Footer -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock Text="{Binding Error}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Classes="flat" Content="Cancel" Margin="0,0,8,0" MinWidth="90" IsCancel="True" Click="OnCancel" />
+                <Button Classes="flat mix" Content="Save" MinWidth="90" IsDefault="True" Click="OnSave" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer>
+            <StackPanel Spacing="18" Margin="0,0,12,0">
+
+                <!-- ATEM -->
+                <Border Classes="panel" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="ATEM SWITCHER" Classes="header" />
+                        <TextBlock Text="IP address (ATEM Software Control → Settings → Network)" Classes="muted" />
+                        <TextBox Classes="field" Text="{Binding AtemAddress}" Watermark="192.168.10.240" Width="220" HorizontalAlignment="Left" />
+                        <CheckBox Content="Use the ATEM simulator (testing without an ATEM)" IsChecked="{Binding UseSimulator}" Margin="0,4,0,0" />
+                        <TextBlock Text="This build has no ATEM SDK, so the simulator is always used." Classes="muted"
+                                   IsVisible="{Binding !AtemHardwareAvailable}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Cameras -->
+                <Border Classes="panel" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="CAMERAS" Classes="header" />
+                        <Grid ColumnDefinitions="30,*,110,180" Margin="0,0,0,2">
+                            <TextBlock Grid.Column="1" Text="Name on the button" Classes="muted" />
+                            <TextBlock Grid.Column="2" Text="ATEM input" Classes="muted" />
+                            <TextBlock Grid.Column="3" Text="PTZ camera IP (optional)" Classes="muted" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Cameras}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CameraSettingsViewModel">
+                                    <Grid ColumnDefinitions="30,*,110,180" Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Classes="field" Text="{Binding Name}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="2" Value="{Binding AtemInput}" Minimum="1" Maximum="40" Increment="1"
+                                                       FormatString="0" Margin="0,0,8,0" Height="32" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="3" Classes="field" Text="{Binding PtzAddress}" Watermark="e.g. 192.168.10.11" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Video and audio -->
+                <Border Classes="panel" Padding="14">
+                    <StackPanel Spacing="6">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="link" Content="Search again" Command="{Binding RefreshDevicesCommand}" />
+                            <TextBlock Text="PROGRAM INPUT (ATEM USB)" Classes="header" />
+                        </DockPanel>
+                        <TextBlock Text="Video capture device" Classes="muted" />
+                        <ComboBox ItemsSource="{Binding VideoDevices}" SelectedItem="{Binding SelectedVideoDevice}" MinWidth="360" />
+                        <TextBlock Text="Audio device" Classes="muted" Margin="0,6,0,0" />
+                        <ComboBox ItemsSource="{Binding AudioDevices}" SelectedItem="{Binding SelectedAudioDevice}" MinWidth="360" />
+                        <TextBlock Text="{Binding DeviceStatus}" Classes="muted" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Stream -->
+                <Border Classes="panel" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="STREAM" Classes="header" />
+                        <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Text="Video bitrate (kbit/s)" Classes="muted" />
+                            <TextBlock Grid.Column="1" Text="Encoder" Classes="muted" />
+                            <NumericUpDown Grid.Row="1" Value="{Binding VideoBitrateKbps}" Minimum="1000" Maximum="20000" Increment="500"
+                                           FormatString="0" Margin="0,0,12,0" Height="32" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Encoders}" SelectedItem="{Binding SelectedEncoder}" MinWidth="260" />
+                        </Grid>
+                        <TextBlock Text="Slate text (viewers see it while the ATEM picture is missing)" Classes="muted" Margin="0,6,0,0" />
+                        <TextBox Classes="field" Text="{Binding SlateText}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- YouTube -->
+                <Border Classes="panel" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="YOUTUBE" Classes="header" />
+                        <TextBlock Text="Server (RTMPS)" Classes="muted" />
+                        <TextBox Classes="field" Text="{Binding YouTubeServer}" />
+                        <TextBlock Text="Stream key (stored encrypted, never shown)" Classes="muted" />
+                        <TextBox Classes="field" Text="{Binding YouTubeKey}" PasswordChar="●" />
+                        <TextBlock Text="{Binding YouTubeKeyHint}" Classes="muted" />
+                        <TextBlock Text="Facebook comes in phase 3." Classes="muted" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Video, audio and stream changes apply the next time the stream starts." Classes="muted" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

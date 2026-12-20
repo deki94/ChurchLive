@@ -72,7 +72,7 @@ internal sealed class EngineHost(StreamSession session)
             {
                 var msg = await channel.ReadAsync(clientCts.Token).ConfigureAwait(false);
                 if (msg is null) break;
-                HandleCommand(msg);
+                HandleCommand(msg, channel, clientCts.Token);
             }
 
             await clientCts.CancelAsync().ConfigureAwait(false);
@@ -84,7 +84,7 @@ internal sealed class EngineHost(StreamSession session)
         }
     }
 
-    private void HandleCommand(IpcMessage msg)
+    private void HandleCommand(IpcMessage msg, JsonLineChannel channel, CancellationToken ct)
     {
         switch (msg.Type)
         {
@@ -99,10 +99,58 @@ internal sealed class EngineHost(StreamSession session)
                 // Stop blocks until the pipeline is down; keep the pipe responsive meanwhile.
                 _ = Task.Run(session.Stop);
                 break;
+            case IpcMessage.DevicesList:
+                // Probing devices takes a moment; never on the pipe loop.
+                _ = Task.Run(() => SendDevicesAsync(channel, ct), ct);
+                break;
             default:
                 Log.Warning("Unknown command {Type}", msg.Type);
                 break;
         }
+    }
+
+    private static async Task SendDevicesAsync(JsonLineChannel channel, CancellationToken ct)
+    {
+        List<CaptureDevice> video = [], audio = [];
+        if (Gst.IsInitialized)
+        {
+            try
+            {
+                video = Pick(Gst.ListDevices("Video/Source"), "mediafoundation", d => d.Name);
+                audio = Pick(Gst.ListDevices("Audio/Source"), "wasapi2", d => d.Id);
+                Log.Information("Devices: video [{Video}], audio [{Audio}]",
+                    string.Join(", ", video.Select(d => d.Name)), string.Join(", ", audio.Select(d => d.Name)));
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Device listing failed");
+            }
+        }
+
+        try
+        {
+            await channel.WriteAsync(new IpcMessage { Type = IpcMessage.Devices, VideoDevices = video, AudioDevices = audio }, ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Device list send failed");
+        }
+    }
+
+    /// <summary>
+    /// Several providers report the same hardware (e.g. Media Foundation and KS); keep the one our pipeline uses,
+    /// or everything when that provider is not there (other platforms).
+    /// </summary>
+    private static List<CaptureDevice> Pick(List<Gst.Device> devices, string api, Func<Gst.Device, string?> id)
+    {
+        var preferred = devices.Where(d => d.Api == api).ToList();
+        var chosen = preferred.Count > 0 ? preferred : devices;
+        return chosen
+            .Select(d => new CaptureDevice(id(d) ?? d.Name, d.Name))
+            .Where(d => d.Id.Length > 0)
+            .DistinctBy(d => d.Id)
+            .ToList();
     }
 
     private static async Task SendStatusAsync(JsonLineChannel channel, SessionStatus s, CancellationToken ct)

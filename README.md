@@ -80,15 +80,16 @@ The configuration is `C:\ProgramData\ChurchLive\churchlive.json` (created on fir
 `config\churchlive.sample.json`). The file can be copied to another PC; the stream key has to be entered again
 because it is encrypted for that PC.
 
-1. `atem.address` – the ATEM's IP address (ATEM Software Control → network settings). Development without an ATEM:
-   `"useSimulator": true`.
-2. `engine.videoDeviceName` – name of the ATEM webcam. Find it with `gst-device-monitor-1.0 Video/Source` (`name` line).
-3. `engine.audioDeviceId` – empty = default recording device. For ATEM USB audio run
-   `gst-device-monitor-1.0 Audio/Source` and copy the ATEM device's `device.id`.
-4. `engine.slateText` – text viewers see while the ATEM feed is missing; set it in your congregation's language.
-5. `cameras` – camera names on the buttons (the second line comes from the ATEM input name).
-6. In the app, "Stream keys" → YouTube server and key. The key is stored encrypted (Windows DPAPI) and is never shown
-   or written to a log.
+Open **Settings** (gear icon in the top bar):
+
+1. **ATEM switcher** – the ATEM's IP address (ATEM Software Control → Settings → Network), or the simulator for testing.
+2. **Cameras** – names on the buttons, which ATEM input each one is, and the PTZ camera IP (used from phase 2).
+3. **Program input** – the ATEM USB video and audio devices (the list comes from the engine; "Search again" re-probes).
+4. **Stream** – video bitrate, encoder (automatic by default) and the slate text viewers see while the ATEM picture is
+   missing (set it in your congregation's language).
+5. **YouTube** – server and stream key. The key is stored encrypted (Windows DPAPI) and is never shown or written to a log.
+
+`ChurchLive.Engine.exe --list-devices` prints the same device names and ids for troubleshooting.
 
 Engine configuration changes apply on the next stream start.
 

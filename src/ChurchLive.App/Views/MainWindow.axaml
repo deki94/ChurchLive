@@ -85,7 +85,7 @@
                             <TextBlock Text="{Binding LiveDuration}" Classes="mono" Foreground="{StaticResource TextBrush}" FontWeight="Bold" />
                         </StackPanel>
                     </Border>
-                    <Button Classes="flat" Padding="7,2" ToolTip.Tip="Stream keys" Command="{Binding EditStreamKeysCommand}">
+                    <Button Classes="flat" Padding="7,2" ToolTip.Tip="Settings" Command="{Binding OpenSettingsCommand}">
                         <TextBlock Text="⚙" FontSize="14" />
                     </Button>
                 </StackPanel>
@@ -264,7 +264,7 @@
             <Border Grid.Column="6" Classes="panel">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <Button DockPanel.Dock="Right" Classes="link" Content="Stream keys" Command="{Binding EditStreamKeysCommand}" />
+                        <Button DockPanel.Dock="Right" Classes="link" Content="Settings" Command="{Binding OpenSettingsCommand}" />
                         <TextBlock Text="STREAMING AND RECORDING" Classes="header" />
                     </DockPanel>
 

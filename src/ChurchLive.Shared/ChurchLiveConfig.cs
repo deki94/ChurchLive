@@ -34,6 +34,9 @@ public sealed class CameraConfig
     public long AtemInputId { get; set; }
 
     public string Name { get; set; } = "";
+
+    /// <summary>IP address of a Panasonic PTZ camera on this input; empty = not a PTZ camera.</summary>
+    public string PtzAddress { get; set; } = "";
 }
 
 public sealed class EngineConfig

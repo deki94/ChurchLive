@@ -22,18 +22,13 @@ public sealed partial class MainViewModel : ObservableObject
     private int _refreshPending;
     private bool _atemWasConnected;
 
-    public MainViewModel(ChurchLiveConfig config, AtemService atem, EngineSupervisor engine, bool atemSimulated)
+    public MainViewModel(ChurchLiveConfig config, AtemService atem, EngineSupervisor engine)
     {
         _config = config;
         _atem = atem;
         _engine = engine;
-        AtemSimulated = atemSimulated;
 
-        var n = 1;
-        foreach (var cam in config.Cameras.Take(4))
-        {
-            Cameras.Add(new CameraTileViewModel(n++, cam.AtemInputId, cam.Name, SelectCamera));
-        }
+        BuildCameraTiles();
 
         foreach (var seconds in new[] { 0.5, 1.0, 1.5, 2.0 })
         {
@@ -52,12 +47,22 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<CameraTileViewModel> Cameras { get; } = [];
 
-    public bool AtemSimulated { get; }
+    private bool AtemSimulated => _config.Atem.UseSimulator || !AtemSupport.HardwareAvailable;
+
+    private void BuildCameraTiles()
+    {
+        Cameras.Clear();
+        var n = 1;
+        foreach (var cam in _config.Cameras.Take(4))
+        {
+            Cameras.Add(new CameraTileViewModel(n++, cam.AtemInputId, cam.Name, SelectCamera));
+        }
+    }
 
     public ObservableCollection<TransitionOptionViewModel> TransitionOptions { get; } = [];
 
-    /// <summary>Shows the stream key dialog; set by the view. Returns true when the user saved.</summary>
-    public Func<ChurchLiveConfig, Task<bool>>? ShowStreamKeysDialog { get; set; }
+    /// <summary>Shows the settings window; set by the view. Returns true when the user saved.</summary>
+    public Func<SettingsViewModel, Task<bool>>? ShowSettingsDialog { get; set; }
 
     // ---------------------------------------------------------------- top bar
 
@@ -124,7 +129,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!_config.Engine.YouTube.HasKey)
         {
-            StreamMessage = "Enter the stream key first (Stream keys).";
+            StreamMessage = "Enter the stream key first (Settings).";
             return Task.CompletedTask;
         }
 
@@ -135,15 +140,18 @@ public sealed partial class MainViewModel : ObservableObject
     private Task StopStream() => _engine.StopStreamAsync();
 
     [RelayCommand]
-    private async Task EditStreamKeys()
+    private async Task OpenSettings()
     {
-        if (ShowStreamKeysDialog is null) return;
-        if (await ShowStreamKeysDialog(_config))
-        {
-            ConfigStore.Save(_config);
-            HasStreamKey = _config.Engine.YouTube.HasKey;
-            StreamMessage = "";
-        }
+        if (ShowSettingsDialog is null) return;
+        var settings = new SettingsViewModel(_config, _engine);
+        if (!await ShowSettingsDialog(settings)) return;
+
+        var atemChanged = settings.ApplyTo(_config);
+        ConfigStore.Save(_config);
+        BuildCameraTiles();
+        if (atemChanged) _atem.Reconnect();
+        StreamMessage = "";
+        Refresh();
     }
 
     // ---------------------------------------------------------------- refresh

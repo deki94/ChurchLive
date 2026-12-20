@@ -32,6 +32,8 @@ public sealed record IpcMessage
     public const string StreamStart = "stream.start";
     public const string StreamStop = "stream.stop";
     public const string Status = "status";
+    public const string DevicesList = "devices.list";
+    public const string Devices = "devices";
 
     public string Type { get; init; } = "";
 
@@ -45,7 +47,14 @@ public sealed record IpcMessage
     public bool? WantsStreaming { get; init; }
     public int? BitrateKbps { get; init; }
     public string? AudioSource { get; init; }
+
+    // ---- devices payload (engine -> app), answer to devices.list ----
+    public List<CaptureDevice>? VideoDevices { get; init; }
+    public List<CaptureDevice>? AudioDevices { get; init; }
 }
+
+/// <summary>A capture device: <see cref="Id"/> is what goes into the config (device name for video, WASAPI id for audio).</summary>
+public sealed record CaptureDevice(string Id, string Name);
 
 /// <summary>Reads and writes <see cref="IpcMessage"/> JSON lines over a pipe stream.</summary>
 public sealed class JsonLineChannel : IAsyncDisposable

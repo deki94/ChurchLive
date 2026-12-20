@@ -38,13 +38,23 @@ public sealed class AtemService : IAsyncDisposable
 
     public void Start() => _loop ??= Task.Run(() => ConnectionLoopAsync(_cts.Token));
 
+    private volatile bool _reconnectRequested;
+
+    /// <summary>Drops the current connection and connects again with the current config (address, simulator).</summary>
+    public void Reconnect()
+    {
+        _reconnectRequested = true;
+        _reconnectSignal.Release();
+    }
+
     private async Task ConnectionLoopAsync(CancellationToken ct)
     {
         var interval = TimeSpan.FromSeconds(Math.Max(1, _config.ReconnectIntervalSeconds));
         while (!ct.IsCancellationRequested)
         {
-            if (_switcher is not { IsConnected: true })
+            if (_reconnectRequested || _switcher is not { IsConnected: true })
             {
+                _reconnectRequested = false;
                 await TryConnectAsync(ct).ConfigureAwait(false);
             }
 

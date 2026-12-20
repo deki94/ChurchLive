@@ -31,13 +31,13 @@ public partial class App : Application
         };
 
         var config = ConfigStore.Load();
-        var useSimulator = config.Atem.UseSimulator || !AtemSupport.HardwareAvailable;
-        _atem = new AtemService(config.Atem, () => AtemSupport.Create(useSimulator));
+        // Read on every connect, so switching the simulator in Settings takes effect without a restart.
+        _atem = new AtemService(config.Atem, () => AtemSupport.Create(config.Atem.UseSimulator || !AtemSupport.HardwareAvailable));
         _engine = new EngineSupervisor(EnginePath());
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var vm = new MainViewModel(config, _atem, _engine, useSimulator);
+            var vm = new MainViewModel(config, _atem, _engine);
             desktop.MainWindow = new MainWindow { DataContext = vm };
             desktop.Exit += (_, _) => Shutdown();
         }
