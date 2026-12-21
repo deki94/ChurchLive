@@ -28,6 +28,9 @@ public sealed partial class CameraSettingsViewModel : ObservableObject
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
+    /// <summary>Show live camera pictures (network preview of the PTZ cameras).</summary>
+    [ObservableProperty] private bool _cameraPreviews = true;
+
     private const string AutomaticEncoder = "";
     private readonly EngineSupervisor? _engine;
     private readonly string _savedVideoDevice;
@@ -47,6 +50,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         PtzSimulator = config.Ptz.UseSimulator;
+        CameraPreviews = config.Preview.CameraPreviews;
         PtzIntervalMs = config.Ptz.MinCommandIntervalMs;
 
         _savedVideoDevice = config.Engine.VideoDeviceName;
@@ -179,9 +183,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             AtemInputId = (long)(c.AtemInput ?? c.Number),
             PtzAddress = c.PtzAddress.Trim(),
             PresetNames = config.Cameras.ElementAtOrDefault(c.Number - 1)?.PresetNames ?? [],
+            PreviewUrl = config.Cameras.ElementAtOrDefault(c.Number - 1)?.PreviewUrl ?? "",
         }).ToList();
 
         config.Ptz.UseSimulator = PtzSimulator;
+        config.Preview.CameraPreviews = CameraPreviews;
         config.Ptz.MinCommandIntervalMs = (int)(PtzIntervalMs ?? 130);
 
         config.Engine.VideoDeviceName = SelectedVideoDevice?.Id ?? "";

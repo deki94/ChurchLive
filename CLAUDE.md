@@ -72,4 +72,8 @@ recording, audio → 4 person auto-tracking.
 - Engine checks capture devices with separate probe pipelines (SourceProbe): missing devices go straight to
   slate / silence, and recovery is detected without interrupting the running stream.
 - Phase 2 started: PTZ (Core/Ptz: PanasonicPtzCamera with paced command queue, simulator, PtzService; PTZ panel
-  follows preview). Tested against a fake aw_ptz HTTP server only; real UE70 untested. Multiview previews still to do.
+  follows preview). Tested against a fake aw_ptz HTTP server only; real UE70 untested.
+- Live pictures (Deki's preview-source decision pending, network option built): App/Video/CameraFeed (MjpegReader ->
+  Bitmap.DecodeToWidth off the UI thread) for tiles + Preview monitor; engine `pv_` tee branch -> 640x360 BGRA ->
+  PreviewFrameBuffer (shared memory, seqlock) -> App/Video/ProgramFeed for the Program monitor. Errors in `pv_`
+  elements turn the preview off instead of failing the stream. UE70 MJPEG URL unverified.

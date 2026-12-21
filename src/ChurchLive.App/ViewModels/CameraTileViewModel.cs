@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -29,6 +30,19 @@ public sealed partial class CameraTileViewModel : ObservableObject
 
     [ObservableProperty] private bool _isProgram;
     [ObservableProperty] private bool _isPreview;
+
+    /// <summary>Latest live picture from the camera's network preview; null = no picture.</summary>
+    [ObservableProperty] private Bitmap? _image;
+
+    /// <summary>True when the camera has a network preview configured.</summary>
+    [ObservableProperty] private bool _hasFeed;
+
+    /// <summary>Shown over the tile when a configured preview does not deliver pictures.</summary>
+    [ObservableProperty] private string _feedStatus = "";
+
+    public bool ShowPlaceholder => Image is null;
+
+    partial void OnImageChanged(Bitmap? value) => OnPropertyChanged(nameof(ShowPlaceholder));
 }
 
 public sealed partial class TransitionOptionViewModel : ObservableObject

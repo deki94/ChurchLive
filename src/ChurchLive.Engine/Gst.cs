@@ -219,6 +219,36 @@ internal static unsafe partial class Gst
 
     public static ulong GetBufferSize(IntPtr buffer) => (ulong)gst_buffer_get_size(buffer);
 
+    /// <summary>GstMapInfo (x64 layout); only data and size are read.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MapInfo
+    {
+        public IntPtr Memory;
+        public int Flags;
+        public IntPtr Data;
+        public nuint Size;
+        public nuint MaxSize;
+        public fixed long UserData[4];
+        public fixed long Reserved[4];
+    }
+
+    private const int MapRead = 1;
+
+    /// <summary>Maps a buffer for reading and passes its bytes to <paramref name="use"/>. Streaming thread safe.</summary>
+    public static void ReadBuffer(IntPtr buffer, object state, delegate*<object, byte*, int, void> use)
+    {
+        MapInfo info;
+        if (gst_buffer_map(buffer, &info, MapRead) == 0) return;
+        try
+        {
+            use(state, (byte*)info.Data, (int)Math.Min(info.Size, int.MaxValue));
+        }
+        finally
+        {
+            gst_buffer_unmap(buffer, &info);
+        }
+    }
+
     /// <summary>One capture device as GStreamer's device monitor reports it.</summary>
     public sealed record Device(string Name, string? Id, string? Api);
 
@@ -291,6 +321,8 @@ internal static unsafe partial class Gst
     [LibraryImport(GstLib)] private static partial void gst_message_parse_warning(IntPtr message, out IntPtr error, out IntPtr debug);
     [LibraryImport(GstLib)] private static partial void gst_message_parse_state_changed(IntPtr message, out State oldState, out State newState, out State pending);
     [LibraryImport(GstLib)] private static partial nuint gst_buffer_get_size(IntPtr buffer);
+    [LibraryImport(GstLib)] private static partial int gst_buffer_map(IntPtr buffer, MapInfo* info, int flags);
+    [LibraryImport(GstLib)] private static partial void gst_buffer_unmap(IntPtr buffer, MapInfo* info);
     [LibraryImport(GstLib)] private static partial IntPtr gst_device_monitor_new();
     [LibraryImport(GstLib, StringMarshalling = StringMarshalling.Utf8)] private static partial uint gst_device_monitor_add_filter(IntPtr monitor, string classes, IntPtr caps);
     [LibraryImport(GstLib)] private static partial IntPtr gst_device_monitor_get_devices(IntPtr monitor);

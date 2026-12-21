@@ -60,6 +60,7 @@
                             <TextBlock Text="Panasonic: 130 safe; lower only after testing" Classes="muted" VerticalAlignment="Center" />
                         </StackPanel>
                         <CheckBox Content="Simulate the PTZ cameras (testing without cameras)" IsChecked="{Binding PtzSimulator}" />
+                        <CheckBox Content="Show live camera pictures (network preview from the PTZ cameras)" IsChecked="{Binding CameraPreviews}" />
                     </StackPanel>
                 </Border>
 

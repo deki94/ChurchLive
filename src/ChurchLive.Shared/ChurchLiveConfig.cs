@@ -8,6 +8,7 @@ public sealed class ChurchLiveConfig
     public AtemConfig Atem { get; set; } = new();
     public EngineConfig Engine { get; set; } = new();
     public PtzConfig Ptz { get; set; } = new();
+    public PreviewConfig Preview { get; set; } = new();
     public List<CameraConfig> Cameras { get; set; } =
     [
         new() { AtemInputId = 1, Name = "Camera 1" },
@@ -44,6 +45,21 @@ public sealed class PtzConfig
     public bool UseSimulator { get; set; }
 }
 
+public sealed class PreviewConfig
+{
+    /// <summary>Show live pictures of the cameras in the camera tiles and the Preview monitor.</summary>
+    public bool CameraPreviews { get; set; } = true;
+
+    /// <summary>
+    /// MJPEG preview URL of a PTZ camera; {ip} is replaced by the camera's address. The default is the Panasonic
+    /// AW-series preview stream (640x360, 15 fps). A camera can override it with <see cref="CameraConfig.PreviewUrl"/>.
+    /// </summary>
+    public string MjpegUrlTemplate { get; set; } = "http://{ip}/cgi-bin/mjpeg?resolution=640&framerate=15";
+
+    /// <summary>Most frames per second decoded per camera (keeps CPU use low).</summary>
+    public int MaxFps { get; set; } = 10;
+}
+
 public sealed class CameraConfig
 {
     /// <summary>ATEM input id (1-4 are the HDMI inputs on an ATEM Mini Pro).</summary>
@@ -53,6 +69,9 @@ public sealed class CameraConfig
 
     /// <summary>IP address of a Panasonic PTZ camera on this input; empty = not a PTZ camera.</summary>
     public string PtzAddress { get; set; } = "";
+
+    /// <summary>MJPEG preview URL for this camera; empty = built from <see cref="PreviewConfig.MjpegUrlTemplate"/>.</summary>
+    public string PreviewUrl { get; set; } = "";
 
     /// <summary>Preset names shown on the preset buttons, by preset number (1-8).</summary>
     public Dictionary<int, string> PresetNames { get; set; } = [];
@@ -90,6 +109,12 @@ public sealed class EngineConfig
     /// Empty = pick the best available automatically.
     /// </summary>
     public string ForcedEncoder { get; set; } = "";
+
+    /// <summary>
+    /// Share a small copy (640x360, 10 fps) of the outgoing picture with the UI's Program monitor.
+    /// Runs on a separate, leaky branch, so it can never slow down the stream.
+    /// </summary>
+    public bool ProgramPreview { get; set; } = true;
 
     public StreamTargetConfig YouTube { get; set; } = new()
     {

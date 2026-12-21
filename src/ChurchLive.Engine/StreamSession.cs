@@ -67,6 +67,10 @@ internal sealed unsafe class StreamSession : IDisposable
     private bool _lastRunWentLive;
     private bool _restartNow;
 
+    // Shared memory for the UI's Program monitor; written from a GStreamer streaming thread.
+    private PreviewFrameBuffer? _preview;
+    private bool _previewBroken;
+
     private readonly string? _unavailableReason;
 
     /// <param name="unavailableReason">
@@ -209,6 +213,8 @@ internal sealed unsafe class StreamSession : IDisposable
         var meter = Gst.GetByName(pipeline, PipelineBuilder.MeterName);
         Interlocked.Exchange(ref _bytesOut, 0);
         if (meter != IntPtr.Zero) Gst.ConnectHandoff(meter, &OnHandoff, GCHandle.ToIntPtr(_selfHandle));
+        var previewTap = plan.WithPreview ? Gst.GetByName(pipeline, PipelineBuilder.PreviewTapName) : IntPtr.Zero;
+        if (previewTap != IntPtr.Zero) Gst.ConnectHandoff(previewTap, &OnPreviewHandoff, GCHandle.ToIntPtr(_selfHandle));
 
         var isRetry = attempt > 0;
         Publish(s => s with
@@ -347,6 +353,8 @@ internal sealed unsafe class StreamSession : IDisposable
         finally
         {
             Gst.SetState(pipeline, Gst.State.Null);
+            _preview?.Clear();
+            Gst.Unref(previewTap);
             Gst.Unref(meter);
             Gst.Unref(bus);
             Gst.Unref(pipeline);
@@ -387,7 +395,8 @@ internal sealed unsafe class StreamSession : IDisposable
         var useAudioFallback = _audioFailures >= VideoFailuresBeforeFallback || !Gst.HasElement("wasapi2src");
 
         var target = config.YouTube;
-        return new PipelinePlan(encoder, aac, useVideoFallback, useAudioFallback, _locationProvider(target));
+        return new PipelinePlan(encoder, aac, useVideoFallback, useAudioFallback, _locationProvider(target),
+            WithPreview: config.ProgramPreview && !_previewBroken && EnsurePreviewBuffer());
     }
 
     private TimeSpan CurrentProbeInterval()
@@ -429,6 +438,13 @@ internal sealed unsafe class StreamSession : IDisposable
     /// <summary>Decides which part failed so the next attempt can route around it.</summary>
     private string Classify(string sourceElement, string text, PipelinePlan plan)
     {
+        if (sourceElement.StartsWith(PipelineBuilder.PreviewPrefix, StringComparison.Ordinal))
+        {
+            // The Program monitor is a convenience: drop it for this session rather than risk the stream again.
+            _previewBroken = true;
+            return $"Program preview failed and is turned off: {text}";
+        }
+
         if (sourceElement.StartsWith(PipelineBuilder.VideoSourceName, StringComparison.Ordinal) || sourceElement.StartsWith("decodebin", StringComparison.Ordinal))
         {
             _videoFailures++;
@@ -481,6 +497,40 @@ internal sealed unsafe class StreamSession : IDisposable
         }
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnPreviewHandoff(IntPtr identity, IntPtr buffer, IntPtr userData)
+    {
+        try
+        {
+            if (GCHandle.FromIntPtr(userData).Target is StreamSession { _preview: { } preview })
+            {
+                Gst.ReadBuffer(buffer, preview, &WritePreview);
+            }
+        }
+        catch
+        {
+            // Never let an exception cross into native code; a lost preview frame does not matter.
+        }
+    }
+
+    private static void WritePreview(object state, byte* data, int length) => ((PreviewFrameBuffer)state).Write(data, length);
+
+    private bool EnsurePreviewBuffer()
+    {
+        if (_preview != null) return true;
+        try
+        {
+            _preview = PreviewFrameBuffer.CreateWriter();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Program preview shared memory unavailable; continuing without it");
+            _previewBroken = true;
+            return false;
+        }
+    }
+
     private void Publish(Func<SessionStatus, SessionStatus> update)
     {
         SessionStatus snapshot;
@@ -513,6 +563,7 @@ internal sealed unsafe class StreamSession : IDisposable
         Stop();
         _disposed = true;
         if (_selfHandle.IsAllocated) _selfHandle.Free();
+        // _preview stays mapped until the process exits: a pipeline that did not stop in time may still write to it.
         _wake.Dispose();
     }
 }

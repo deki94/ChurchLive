@@ -73,6 +73,11 @@
     <Style Selector="Border.monitor.onAir">
         <Setter Property="BorderBrush" Value="{StaticResource RedBrush}" />
     </Style>
+    <Style Selector="Border.monitorBadge">
+        <Setter Property="Background" Value="#CC000000" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Padding" Value="6,2" />
+    </Style>
     <Style Selector="Ellipse.dot">
         <Setter Property="Width" Value="7" />
         <Setter Property="Height" Value="7" />

@@ -13,7 +13,8 @@ internal sealed record PipelinePlan(
     string AacEncoder,
     bool UseVideoFallback,
     bool UseAudioFallback,
-    string OutputLocation);
+    string OutputLocation,
+    bool WithPreview);
 
 /// <summary>
 /// Builds gst-launch descriptions for the MVP program stream:
@@ -28,6 +29,10 @@ internal static class PipelineBuilder
     public const string VideoEncoderName = "venc";
     public const string AudioEncoderName = "aenc";
     public const string MeterName = "meter";
+    public const string PreviewTapName = PreviewPrefix + "tap";
+
+    /// <summary>Every element of the Program preview branch has a name with this prefix.</summary>
+    public const string PreviewPrefix = "pv_";
 
     /// <summary>
     /// Hardware encoders first, so the same build picks the best option on any PC:
@@ -79,10 +84,27 @@ internal static class PipelineBuilder
         }
 
         sb.Append($"videoconvert ! video/x-raw,format={plan.Encoder.InputFormat},width={c.Width},height={c.Height},framerate={c.Framerate}/1 ! ");
+        if (plan.WithPreview)
+        {
+            // Small copy for the UI's Program monitor. The branch's queue holds one frame and drops the rest, and its
+            // sink never syncs or waits, so the preview can not hold back the encoder.
+            sb.Append($"tee name={PreviewPrefix}tee {PreviewPrefix}tee. ! ");
+        }
+
         sb.Append("queue max-size-buffers=4 leaky=downstream ! ");
         sb.Append(plan.Encoder.Build(c)).Append(" ! ");
         sb.Append("h264parse config-interval=-1 ! video/x-h264,stream-format=avc,alignment=au ! ");
         sb.Append("queue max-size-time=2000000000 max-size-buffers=0 max-size-bytes=0 ! mux. ");
+
+        if (plan.WithPreview)
+        {
+            const string p = PreviewPrefix;
+            sb.Append($"{p}tee. ! queue name={p}queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! ");
+            sb.Append($"videorate name={p}rate drop-only=true ! video/x-raw,framerate=10/1 ! videoscale name={p}scale ! videoconvert name={p}convert ! ");
+            sb.Append(string.Create(CultureInfo.InvariantCulture,
+                $"video/x-raw,format=BGRA,width={PreviewFrameBuffer.Width},height={PreviewFrameBuffer.Height},pixel-aspect-ratio=1/1 ! "));
+            sb.Append($"identity name={PreviewTapName} signal-handoffs=true silent=true ! fakesink name={p}sink sync=false async=false ");
+        }
 
         // ---- audio
         if (plan.UseAudioFallback)

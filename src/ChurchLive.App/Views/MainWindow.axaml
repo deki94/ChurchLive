@@ -116,10 +116,13 @@
                             <TextBlock Text="{Binding PreviewTitle}" Classes="mono" />
                         </StackPanel>
                     </DockPanel>
-                    <Border Classes="monitor preview">
+                    <Border Classes="monitor preview" ClipToBounds="True">
                         <Grid>
-                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom" />
-                            <TextBlock Text="Live camera video comes in phase 2 (multiview)" Classes="muted"
+                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom"
+                                              IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding PreviewImage}" Stretch="Uniform" />
+                            <TextBlock Text="{Binding PreviewHint}" Classes="muted"
+                                       IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNull}}"
                                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" />
                         </Grid>
                     </Border>
@@ -140,10 +143,17 @@
                         </StackPanel>
                     </DockPanel>
                     <Border Classes="monitor" Classes.onAir="{Binding IsOnAir}">
-                        <Grid>
-                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom" />
-                            <TextBlock Text="Program preview comes in phase 2" Classes="muted"
+                        <Grid ClipToBounds="True">
+                            <views:Silhouette Margin="0,60,0,0" MaxWidth="300" VerticalAlignment="Bottom"
+                                              IsVisible="{Binding ProgramImage, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding ProgramImage}" Stretch="Uniform" />
+                            <TextBlock Text="{Binding ProgramHint}" Classes="muted"
+                                       IsVisible="{Binding ProgramImage, Converter={x:Static ObjectConverters.IsNull}}"
                                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" />
+                            <Border Classes="monitorBadge" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10"
+                                    IsVisible="{Binding ProgramImageSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding ProgramImageSource}" FontSize="10" />
+                            </Border>
                             <TextBlock Text="{Binding EngineInfo}" Classes="mono" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12" />
                         </Grid>
                     </Border>
@@ -165,8 +175,13 @@
                             <Border Classes="tileFrame" Classes.preview="{Binding IsPreview}" Classes.program="{Binding IsProgram}">
                                 <Grid RowDefinitions="3,*,Auto">
                                     <Border Grid.Row="0" Classes="tally" Classes.preview="{Binding IsPreview}" Classes.program="{Binding IsProgram}" />
-                                    <Grid Grid.Row="1" Background="{StaticResource MonitorBrush}">
-                                        <views:Silhouette Margin="0,10,0,0" />
+                                    <Grid Grid.Row="1" Background="{StaticResource MonitorBrush}" ClipToBounds="True">
+                                        <views:Silhouette Margin="0,10,0,0" IsVisible="{Binding ShowPlaceholder}" />
+                                        <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                                        <Border Classes="monitorBadge" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                IsVisible="{Binding FeedStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Text="{Binding FeedStatus}" FontSize="10" />
+                                        </Border>
                                         <Border Background="#E6000000" CornerRadius="2" Padding="5,1" Margin="6"
                                                 HorizontalAlignment="Left" VerticalAlignment="Top">
                                             <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="11" />

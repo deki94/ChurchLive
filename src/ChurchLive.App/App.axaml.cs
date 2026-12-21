@@ -16,6 +16,7 @@ public partial class App : Application
 {
     private AtemService? _atem;
     private PtzService? _ptz;
+    private MainViewModel? _mainViewModel;
     private EngineSupervisor? _engine;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -42,6 +43,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var vm = new MainViewModel(config, _atem, _engine, _ptz);
+            _mainViewModel = vm;
             desktop.MainWindow = new MainWindow { DataContext = vm };
             desktop.Exit += (_, _) => Shutdown();
         }
@@ -62,6 +64,7 @@ public partial class App : Application
         // The engine process keeps streaming on purpose; only our connections are closed.
         try
         {
+            _mainViewModel?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(1));
             _ptz?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
             _atem?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
             _engine?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));

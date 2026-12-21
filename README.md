@@ -25,6 +25,12 @@ Architecture proposal: https://claude.ai/artifact/6gzKDZmDMEQ3RBnnmbnEcT
   camera buttons in the PTZ header pick one by hand, which also works without an ATEM. Commands keep the minimum interval
   the camera needs (default 130 ms, Settings), a joystick never builds a backlog, and a stop that does not reach the camera
   is repeated until it does. Top bar: green = online, amber = standby, red = not reachable.
+- **Live pictures**: every camera tile and the Preview monitor show the camera's network preview (MJPEG over the LAN,
+  default Panasonic URL `http://<ip>/cgi-bin/mjpeg?resolution=640&framerate=15`, changeable in the config as
+  `preview.mjpegUrlTemplate` or per camera as `cameras[n].previewUrl`). While streaming, the Program monitor shows the
+  outgoing picture itself (a 640x360 copy the engine shares through memory on a leaky branch that can not slow the
+  stream); when not streaming it shows the program camera's preview. Previews are for the operator only: if one fails,
+  the tile says "No picture" and nothing else is affected.
 - Look follows the approved design (`design/ui-reference-gemini.png`, result: `design/churchlive-ui-avalonia.png`).
   The ChurchSlide and Audio panels and person tracking are placeholders that come alive in phases 3–4.
 
@@ -89,7 +95,8 @@ because it is encrypted for that PC.
 Open **Settings** (gear icon in the top bar):
 
 1. **ATEM switcher** – the ATEM's IP address (ATEM Software Control → Settings → Network), or the simulator for testing.
-2. **Cameras** – names on the buttons, which ATEM input each one is, and the PTZ camera IP (used from phase 2).
+2. **Cameras** – names on the buttons, which ATEM input each one is, and the PTZ camera IP (PTZ control and the live
+   picture). "Show live camera pictures" turns the network previews off.
 3. **Program input** – the ATEM USB video and audio devices (the list comes from the engine; "Search again" re-probes).
 4. **Stream** – video bitrate, encoder (automatic by default) and the slate text viewers see while the ATEM picture is
    missing (set it in your congregation's language).
@@ -140,6 +147,7 @@ QuickSync with slate and silence. Not yet verified with real hardware:
 
 - ATEM switching through the SDK (method names in the interop library for SDK 11.0.2);
 - ATEM USB video and audio capture;
+- the UE70's MJPEG preview URL and its picture in the tiles (tested with a simulated MJPEG camera);
 - NVIDIA / AMD encoder property names – if one fails, the engine skips it and tries the next; the log says why.
 
 ## Licenses
