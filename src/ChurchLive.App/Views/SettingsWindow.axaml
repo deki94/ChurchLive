@@ -24,7 +24,7 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="ATEM SWITCHER" Classes="header" />
                         <TextBlock Text="IP address (ATEM Software Control → Settings → Network)" Classes="muted" />
-                        <TextBox Classes="field" Text="{Binding AtemAddress}" Watermark="192.168.10.240" Width="220" HorizontalAlignment="Left" />
+                        <TextBox Classes="field" Text="{Binding AtemAddress}" PlaceholderText="192.168.10.240" Width="220" HorizontalAlignment="Left" />
                         <CheckBox Content="Use the ATEM simulator (testing without an ATEM)" IsChecked="{Binding UseSimulator}" Margin="0,4,0,0" />
                         <TextBlock Text="This build has no ATEM SDK, so the simulator is always used." Classes="muted"
                                    IsVisible="{Binding !AtemHardwareAvailable}" />
@@ -48,7 +48,7 @@
                                         <TextBox Grid.Column="1" Classes="field" Text="{Binding Name}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                         <NumericUpDown Grid.Column="2" Value="{Binding AtemInput}" Minimum="1" Maximum="40" Increment="1"
                                                        FormatString="0" Margin="0,0,8,0" Height="32" VerticalAlignment="Center" />
-                                        <TextBox Grid.Column="3" Classes="field" Text="{Binding PtzAddress}" Watermark="e.g. 192.168.10.11" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="3" Classes="field" Text="{Binding PtzAddress}" PlaceholderText="e.g. 192.168.10.11" VerticalAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

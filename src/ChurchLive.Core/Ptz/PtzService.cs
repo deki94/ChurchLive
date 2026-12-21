@@ -36,7 +36,8 @@ public sealed class PtzService : IAsyncDisposable
 
                 // Keep a running camera when nothing about it changed (no reconnect, no lost commands).
                 if (_cameras.TryGetValue(number, out var existing) && existing.Address == address &&
-                    existing is SimulatedPtzCamera == config.Ptz.UseSimulator)
+                    existing is SimulatedPtzCamera == config.Ptz.UseSimulator &&
+                    (existing is not PanasonicPtzCamera p || (p.MinInterval == interval && p.PollInterval == poll)))
                 {
                     next[number] = existing;
                     continue;

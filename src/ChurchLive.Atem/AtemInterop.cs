@@ -11,7 +11,7 @@ namespace ChurchLive.Atem;
 /// Makes the .NET wrapper of the ATEM SDK (Interop.BMDSwitcherAPI.dll) match the ATEM Software Control installed on
 /// this PC. Blackmagic changes COM interface IDs between SDK versions, so a wrapper built against one version cannot
 /// talk to another. The installer ships a wrapper built from the SDK's IDL in {app}\atem; on first use ChurchLive
-/// generates one from the installed BMDSwitcherAPI64.dll (once per ATEM Software Control version) and prefers it.
+/// generates one from the installed BMDSwitcherAPI64.dll (again whenever that DLL changes) and prefers it.
 /// The wrapper is not copied next to the exe in the installed app, so the resolver below always decides which one loads.
 /// </summary>
 public static class AtemInterop
@@ -64,8 +64,10 @@ public static class AtemInterop
             return null;
         }
 
-        var version = FileVersionInfo.GetVersionInfo(apiDll).FileVersion?.Trim() ?? "unknown";
-        var target = Path.Combine(AppPaths.DataDir, "atem", Sanitize(version), AssemblyName + ".dll");
+        // The DLL's file version is always 1.0.0.1, so size and date tell whether ATEM Software Control was updated.
+        var info = new FileInfo(apiDll);
+        var version = $"{info.LastWriteTimeUtc:yyyyMMddHHmmss}-{info.Length}";
+        var target = Path.Combine(AppPaths.DataDir, "atem", version, AssemblyName + ".dll");
         if (File.Exists(target)) return target;
 
         var script = Path.Combine(AppContext.BaseDirectory, "tools", "gen-atem-interop.ps1");
@@ -75,7 +77,7 @@ public static class AtemInterop
             return null;
         }
 
-        Log.Information("Generating ATEM SDK wrapper for ATEM Software Control {Version} from {Api}", version, apiDll);
+        Log.Information("Generating ATEM SDK wrapper {Version} from {Api}", version, apiDll);
         var psi = new ProcessStartInfo
         {
             FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
@@ -124,7 +126,4 @@ public static class AtemInterop
 
         return null;
     }
-
-    private static string Sanitize(string version)
-        => string.Concat(version.Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_'));
 }

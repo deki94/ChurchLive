@@ -44,6 +44,8 @@ public sealed class PanasonicPtzCamera : IPtzCamera
     }
 
     public string Address { get; }
+    public TimeSpan MinInterval => _minInterval;
+    public TimeSpan PollInterval => _pollInterval;
     public PtzHealth Health { get; private set; } = PtzHealth.Unknown;
     public double? ZoomPosition { get; private set; }
     public event Action? Changed;
@@ -171,6 +173,9 @@ public sealed class PanasonicPtzCamera : IPtzCamera
                     var untilPoll = _pollInterval - sincePoll.Elapsed;
                     if (untilPoll <= TimeSpan.Zero)
                     {
+                        // A poll is a command too: keep the distance to the one sent just before it.
+                        var pollWait = _minInterval - sinceLast.Elapsed;
+                        if (pollWait > TimeSpan.Zero) await Task.Delay(pollWait, ct).ConfigureAwait(false);
                         await PollAsync(ct).ConfigureAwait(false);
                         sincePoll.Restart();
                         sinceLast.Restart();
